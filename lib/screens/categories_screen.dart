@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
+import '../l10n/translated_text.dart';
 import '../models/models.dart';
 import '../providers/finance_provider.dart';
 import '../theme/app_theme.dart';
@@ -78,7 +80,7 @@ class CategoriesScreen extends StatelessWidget {
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline, size: 20),
               color: AppColors.expense,
-              tooltip: 'Hapus',
+              tooltip: tr('Hapus'),
               onPressed: () => _delete(context, c),
             ),
             onTap: () => _openDialog(context, c),
@@ -97,7 +99,7 @@ class CategoriesScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.add_rounded),
-            tooltip: 'Tambah kategori',
+            tooltip: tr('Tambah kategori'),
             onPressed: () => _openDialog(context),
           ),
         ],

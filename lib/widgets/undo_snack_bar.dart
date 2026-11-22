@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import '../l10n/app_strings.dart';
+import '../l10n/translated_text.dart';
 
 void showUndoSnackBar(
   ScaffoldMessengerState messenger, {
@@ -10,7 +13,7 @@ void showUndoSnackBar(
       content: Text(message),
       duration: const Duration(seconds: 6),
       action: SnackBarAction(
-        label: 'URUNGKAN',
+        label: tr('URUNGKAN'),
         onPressed: () async {
           final error = await onUndo();
           messenger.showSnackBar(

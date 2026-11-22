@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
+import '../l10n/translated_text.dart';
 import '../providers/app_settings.dart';
 import '../providers/finance_provider.dart';
 import '../services/export_service.dart';
@@ -25,7 +27,7 @@ class SettingsScreen extends StatelessWidget {
     if (enabled) {
       try {
         final authenticated = await LocalAuthentication().authenticate(
-          localizedReason: 'Verifikasi untuk mengaktifkan kunci Flowly',
+          localizedReason: tr('Verifikasi untuk mengaktifkan kunci Flowly'),
           biometricOnly: false,
         );
         if (!authenticated || !context.mounted) return;
@@ -108,12 +110,12 @@ class SettingsScreen extends StatelessWidget {
       seconds < 60 ? '$seconds dtk' : '${seconds ~/ 60} mnt';
 
   static String _backupLabel(DateTime? backupAt) {
-    if (backupAt == null) return 'Belum pernah dicadangkan';
+    if (backupAt == null) return tr('Belum pernah dicadangkan');
     final difference = DateTime.now().difference(backupAt);
     final days = difference.inDays;
-    if (days == 0) return 'Terakhir dicadangkan: hari ini';
-    if (days == 1) return 'Terakhir dicadangkan: 1 hari lalu';
-    return 'Terakhir dicadangkan: $days hari lalu';
+    if (days == 0) return tr('Terakhir dicadangkan: hari ini');
+    if (days == 1) return tr('Terakhir dicadangkan: 1 hari lalu');
+    return tr('Terakhir dicadangkan: $days hari lalu');
   }
 
   static bool _backupIsOld(DateTime? backupAt) =>
@@ -446,7 +448,7 @@ class _TypeToConfirmDialog extends StatefulWidget {
 class _TypeToConfirmDialogState extends State<_TypeToConfirmDialog> {
   final _controller = TextEditingController();
 
-  bool get _matches => _controller.text.trim().toUpperCase() == 'HAPUS';
+  bool get _matches => _controller.text.trim().toUpperCase() == tr('HAPUS');
 
   @override
   void dispose() {

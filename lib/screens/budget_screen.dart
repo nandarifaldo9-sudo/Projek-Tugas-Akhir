@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
+import '../l10n/translated_text.dart';
 import '../models/models.dart';
 import '../providers/finance_provider.dart';
 import '../theme/app_theme.dart';
@@ -171,12 +173,12 @@ class _BudgetCard extends StatelessWidget {
                 ),
                 if (limit > 0)
                   IconButton(
-                    tooltip: 'Hapus anggaran',
+                    tooltip: tr('Hapus anggaran'),
                     onPressed: onDelete,
                     icon: const Icon(Icons.delete_outline),
                   ),
                 IconButton(
-                  tooltip: limit == 0 ? 'Atur anggaran' : 'Ubah anggaran',
+                  tooltip: limit == 0 ? tr('Atur anggaran') : tr('Ubah anggaran'),
                   onPressed: onEdit,
                   icon: const Icon(Icons.edit_outlined),
                 ),

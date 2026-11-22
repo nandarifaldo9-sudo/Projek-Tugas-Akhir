@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
+import '../l10n/translated_text.dart';
 import '../models/models.dart';
 import '../providers/finance_provider.dart';
 import '../theme/app_theme.dart';
@@ -57,7 +59,7 @@ class RecurringScreen extends StatelessWidget {
         title: const Text('Transaksi berulang'),
         actions: [
           IconButton(
-            tooltip: 'Tambah jadwal',
+            tooltip: tr('Tambah jadwal'),
             onPressed: () => _openForm(context),
             icon: const Icon(Icons.add_rounded),
           ),

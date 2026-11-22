@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/translated_text.dart';
 import '../theme/app_theme.dart';
 
 class IconBadge extends StatelessWidget {
@@ -16,11 +17,17 @@ class IconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Navy gelap hampir tak terlihat di atas latar gelap, jadi di tema gelap
+    // dipakai warna teks tema.
+    final iconColor = dark && color == AppColors.navy
+        ? Theme.of(context).colorScheme.onSurface
+        : color;
     return Container(
       width: 40,
       height: 40,
       decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
-      child: Icon(icon, color: color, size: 20),
+      child: Icon(icon, color: iconColor, size: 20),
     );
   }
 }

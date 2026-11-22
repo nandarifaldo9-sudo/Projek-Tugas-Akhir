@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/translated_text.dart';
 import '../utils/format.dart';
 import 'app_card.dart';
 

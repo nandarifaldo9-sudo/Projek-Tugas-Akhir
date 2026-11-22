@@ -1,16 +1,18 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:file_picker/file_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/translated_text.dart';
 import '../providers/finance_provider.dart';
 import '../providers/app_settings.dart';
 import '../services/export_service.dart';
 import '../services/backup_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
+import '../widgets/grouped_list.dart';
 import '../widgets/list_card.dart';
 import 'accounts_screen.dart';
 import 'budget_screen.dart';
@@ -161,122 +163,73 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          ListCard(
-            leading: const IconBadge(
-              icon: Icons.account_balance_wallet_outlined,
-              color: AppColors.navy,
-              tint: AppColors.tealTint,
-            ),
-            title: 'Kelola akun',
-            subtitle: '${f.accounts.length} akun',
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => _push(context, const AccountsScreen()),
-          ),
-          ListCard(
-            leading: const IconBadge(
-              icon: Icons.category_outlined,
-              color: AppColors.navy,
-              tint: AppColors.tealTint,
-            ),
-            title: 'Kelola kategori',
-            subtitle: '${f.categories.length} kategori',
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => _push(context, const CategoriesScreen()),
-          ),
-          ListCard(
-            leading: const IconBadge(
-              icon: Icons.pie_chart_outline_rounded,
-              color: AppColors.navy,
-              tint: AppColors.tealTint,
-            ),
-            title: 'Anggaran kategori',
-            subtitle: 'Batas pengeluaran per kategori',
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => _push(context, const BudgetScreen()),
-          ),
-          ListCard(
-            leading: const IconBadge(
-              icon: Icons.repeat_rounded,
-              color: AppColors.navy,
-              tint: AppColors.tealTint,
-            ),
-            title: 'Transaksi berulang',
-            subtitle: 'Jadwalkan transaksi otomatis',
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => _push(context, const RecurringScreen()),
-          ),
-          ListCard(
-            leading: const IconBadge(
-              icon: Icons.settings_outlined,
-              color: AppColors.navy,
-              tint: AppColors.tealTint,
-            ),
-            title: 'Pengaturan',
-            subtitle: 'Tampilan, privasi, anggaran & data',
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => _push(context, const SettingsScreen()),
-          ),
-          ListCard(
-            leading: const IconBadge(
-              icon: Icons.backup_outlined,
-              color: AppColors.navy,
-              tint: AppColors.tealTint,
-            ),
-            title: 'Backup data (CSV)',
-            subtitle: 'Cadangkan atau pulihkan data',
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => showModalBottomSheet<void>(
-              context: context,
-              showDragHandle: true,
-              builder: (sheetContext) => SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.file_upload_outlined),
-                        title: const Text('Buat backup CSV'),
-                        onTap: () {
-                          Navigator.pop(sheetContext);
-                          _exportBackup(context);
-                        },
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.file_download_outlined),
-                        title: const Text('Impor backup'),
-                        onTap: () {
-                          Navigator.pop(sheetContext);
-                          _restoreBackup(context);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
+          const SectionHeader('Kelola'),
+          GroupedCard(
+            children: [
+              GroupedTile(
+                icon: Icons.account_balance_wallet_outlined,
+                title: 'Kelola akun',
+                subtitle: '${f.accounts.length} akun',
+                onTap: () => _push(context, const AccountsScreen()),
               ),
-            ),
+              GroupedTile(
+                icon: Icons.category_outlined,
+                title: 'Kelola kategori',
+                subtitle: '${f.categories.length} kategori',
+                onTap: () => _push(context, const CategoriesScreen()),
+              ),
+              GroupedTile(
+                icon: Icons.pie_chart_outline_rounded,
+                title: 'Anggaran kategori',
+                subtitle: 'Batas pengeluaran per kategori',
+                onTap: () => _push(context, const BudgetScreen()),
+              ),
+              GroupedTile(
+                icon: Icons.repeat_rounded,
+                title: 'Transaksi berulang',
+                subtitle: 'Jadwalkan transaksi otomatis',
+                onTap: () => _push(context, const RecurringScreen()),
+              ),
+            ],
           ),
-          ListCard(
-            leading: const IconBadge(
-              icon: Icons.file_download_outlined,
-              color: AppColors.navy,
-              tint: AppColors.tealTint,
-            ),
-            title: 'Ekspor CSV',
-            subtitle: 'Ekspor transaksi ke CSV',
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => _export(context),
+          const SectionHeader('Data'),
+          GroupedCard(
+            children: [
+              GroupedTile(
+                icon: Icons.file_upload_outlined,
+                title: 'Buat backup CSV',
+                subtitle: 'Simpan semua data ke berkas CSV',
+                onTap: () => _exportBackup(context),
+              ),
+              GroupedTile(
+                icon: Icons.file_download_outlined,
+                title: 'Impor backup',
+                subtitle: 'Gabungkan data dari berkas backup',
+                onTap: () => _restoreBackup(context),
+              ),
+              GroupedTile(
+                icon: Icons.ios_share_rounded,
+                title: 'Ekspor CSV',
+                subtitle: 'Ekspor transaksi ke CSV',
+                onTap: () => _export(context),
+              ),
+            ],
           ),
-          ListCard(
-            leading: const IconBadge(
-              icon: Icons.info_outline_rounded,
-              color: AppColors.navy,
-              tint: AppColors.tealTint,
-            ),
-            title: 'Tentang Flowly',
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => _showAbout(context),
+          const SectionHeader('Aplikasi'),
+          GroupedCard(
+            children: [
+              GroupedTile(
+                icon: Icons.settings_outlined,
+                title: 'Pengaturan',
+                subtitle: 'Tampilan, privasi, anggaran & data',
+                onTap: () => _push(context, const SettingsScreen()),
+              ),
+              GroupedTile(
+                icon: Icons.info_outline_rounded,
+                title: 'Tentang Flowly',
+                onTap: () => _showAbout(context),
+              ),
+            ],
           ),
         ],
       ),

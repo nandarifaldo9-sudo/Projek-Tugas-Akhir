@@ -1,8 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
+import '../l10n/translated_text.dart';
 import '../providers/finance_provider.dart';
 import 'add_transaction_screen.dart';
 import 'home_screen.dart';
@@ -97,7 +99,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       floatingActionButton: _index <= 1
           ? FloatingActionButton(
               onPressed: _openAddForm,
-              tooltip: 'Tambah transaksi',
+              tooltip: tr('Tambah transaksi'),
               heroTag: 'add_transaction',
               child: const Icon(Icons.add),
             )
@@ -105,31 +107,31 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
-            label: 'Beranda',
+            label: tr('Beranda'),
           ),
           NavigationDestination(
             icon: Icon(Icons.receipt_long_outlined),
             selectedIcon: Icon(Icons.receipt_long_rounded),
-            label: 'Transaksi',
+            label: trNav('Transaksi'),
           ),
           NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),
             selectedIcon: Icon(Icons.bar_chart_rounded),
-            label: 'Laporan',
+            label: tr('Laporan'),
           ),
           NavigationDestination(
             icon: Icon(Icons.flag_outlined),
             selectedIcon: Icon(Icons.flag_rounded),
-            label: 'Target',
+            label: tr('Target'),
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person_rounded),
-            label: 'Profil',
+            label: tr('Profil'),
           ),
         ],
       ),

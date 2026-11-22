@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
+import '../l10n/translated_text.dart';
 import '../models/models.dart';
 import '../providers/app_settings.dart';
 import '../providers/finance_provider.dart';
@@ -20,10 +22,10 @@ class HomeScreen extends StatelessWidget {
 
   String _greeting() {
     final h = DateTime.now().hour;
-    if (h < 11) return 'Selamat pagi';
-    if (h < 15) return 'Selamat siang';
-    if (h < 18) return 'Selamat sore';
-    return 'Selamat malam';
+    if (h < 11) return tr('Selamat pagi');
+    if (h < 15) return tr('Selamat siang');
+    if (h < 18) return tr('Selamat sore');
+    return tr('Selamat malam');
   }
 
   void _openForm(BuildContext context, AppTransaction t) {

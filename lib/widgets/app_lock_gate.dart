@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
+import '../l10n/translated_text.dart';
 import '../providers/app_settings.dart';
 import '../theme/app_theme.dart';
 import '../utils/auth_error_message.dart';
@@ -71,7 +73,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     });
     try {
       final authenticated = await _auth.authenticate(
-        localizedReason: 'Verifikasi untuk membuka Flowly',
+        localizedReason: tr('Verifikasi untuk membuka Flowly'),
         biometricOnly: false,
       );
       if (mounted && authenticated) {

@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
+import '../l10n/translated_text.dart';
 import '../providers/finance_provider.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/goal_card.dart';
@@ -20,7 +22,7 @@ class TargetScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.add_rounded),
-            tooltip: 'Target baru',
+            tooltip: tr('Target baru'),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const GoalFormScreen()),

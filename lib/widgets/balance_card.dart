@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/app_strings.dart';
+import '../l10n/translated_text.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import 'app_card.dart';
@@ -46,7 +48,7 @@ class BalanceCard extends StatelessWidget {
               if (onToggleHidden != null)
                 IconButton(
                   onPressed: onToggleHidden,
-                  tooltip: hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo',
+                  tooltip: hidden ? tr('Tampilkan saldo') : tr('Sembunyikan saldo'),
                   visualDensity: VisualDensity.compact,
                   icon: Icon(
                     hidden

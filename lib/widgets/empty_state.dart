@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import '../l10n/translated_text.dart';
 
 class EmptyState extends StatelessWidget {
   const EmptyState({

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
+
 class AppColors {
   AppColors._();
 
@@ -34,108 +36,20 @@ class AppTheme {
           onSurface: AppColors.navy,
           error: AppColors.expense,
         );
-
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      fontFamily: 'Inter',
-      scaffoldBackgroundColor: AppColors.background,
-      dividerColor: AppColors.border,
-      cardTheme: const CardThemeData(
-        color: AppColors.surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
-        ),
+    return _build(
+      const _Tokens(
+        background: AppColors.background,
+        surface: AppColors.surface,
+        border: AppColors.border,
+        ink: AppColors.navy,
+        muted: AppColors.textSecondary,
+        indicator: AppColors.tealTint,
+        segmentedSelected: AppColors.navy,
+        segmentedSelectedText: Colors.white,
+        snackBar: AppColors.navy,
+        snackBarText: Colors.white,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.navy,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        titleTextStyle: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          color: AppColors.navy,
-        ),
-      ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.teal,
-        foregroundColor: AppColors.navy,
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        surfaceTintColor: Colors.transparent,
-        height: 72,
-        indicatorColor: AppColors.tealTint,
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? AppColors.navy : AppColors.textSecondary,
-          );
-        }),
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: selected ? AppColors.navy : AppColors.textSecondary,
-          );
-        }),
-      ),
-      segmentedButtonTheme: SegmentedButtonThemeData(
-        style: ButtonStyle(
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? AppColors.navy
-                : AppColors.surface,
-          ),
-          foregroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? Colors.white
-                : AppColors.navy,
-          ),
-          side: const WidgetStatePropertyAll(
-            BorderSide(color: AppColors.border),
-          ),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          ),
-        ),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.teal,
-          foregroundColor: AppColors.navy,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.navy,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-      ),
-      iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(foregroundColor: AppColors.navy),
-      ),
+      scheme,
     );
   }
 
@@ -153,15 +67,56 @@ class AppTheme {
           onSurface: const Color(0xFFF2F5F8),
           error: AppColors.expense,
         );
+    return _build(
+      const _Tokens(
+        background: Color(0xFF101820),
+        surface: Color(0xFF202C3A),
+        border: Color(0xFF394757),
+        ink: Color(0xFFF2F5F8),
+        muted: Color(0xFFAFBAC6),
+        indicator: Color(0x5520B8A6),
+        segmentedSelected: AppColors.teal,
+        segmentedSelectedText: AppColors.navy,
+        snackBar: Color(0xFF33445A),
+        snackBarText: Color(0xFFF2F5F8),
+      ),
+      scheme,
+    );
+  }
+
+  /// Satu pembangun tema untuk terang dan gelap, supaya semua komponen
+  /// (tombol, dialog, kolom isian, snackbar, dll.) tampil seragam.
+  static ThemeData _build(_Tokens t, ColorScheme scheme) {
+    OutlineInputBorder outline(Color color, [double width = 1]) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    );
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: 'Inter',
-      scaffoldBackgroundColor: const Color(0xFF101820),
-      dividerColor: const Color(0xFF394757),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF101820),
-        foregroundColor: Color(0xFFF2F5F8),
+      scaffoldBackgroundColor: t.background,
+      dividerColor: t.border,
+      dividerTheme: DividerThemeData(color: t.border, thickness: 1, space: 1),
+      cardTheme: CardThemeData(
+        color: t.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: t.background,
+        foregroundColor: t.ink,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -170,42 +125,7 @@ class AppTheme {
           fontFamily: 'Inter',
           fontSize: 20,
           fontWeight: FontWeight.w700,
-          color: Color(0xFFF2F5F8),
-        ),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: const Color(0xFF202C3A),
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: const Color(0x5520B8A6),
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? const Color(0xFFF2F5F8) : const Color(0xFFAFBAC6),
-          );
-        }),
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: selected ? const Color(0xFFF2F5F8) : const Color(0xFFAFBAC6),
-          );
-        }),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: const Color(0xFF202C3A),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF394757)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF394757)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.teal, width: 2),
+          color: t.ink,
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -214,8 +134,169 @@ class AppTheme {
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: t.surface,
+        surfaceTintColor: Colors.transparent,
+        height: 72,
+        indicatorColor: t.indicator,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? t.ink : t.muted,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(color: selected ? t.ink : t.muted);
+        }),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? t.segmentedSelected
+                : t.surface,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? t.segmentedSelectedText
+                : t.ink,
+          ),
+          side: WidgetStatePropertyAll(BorderSide(color: t.border)),
+          shape: WidgetStatePropertyAll(buttonShape),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.teal,
+          foregroundColor: AppColors.navy,
+          elevation: 0,
+          minimumSize: const Size(64, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          shape: buttonShape,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: t.ink,
+          minimumSize: const Size(64, 48),
+          side: BorderSide(color: t.border),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          shape: buttonShape,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: scheme.primary,
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: t.ink),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: t.surface,
+        labelStyle: TextStyle(color: t.muted),
+        hintStyle: TextStyle(color: t.muted),
+        border: outline(t.border),
+        enabledBorder: outline(t.border),
+        focusedBorder: outline(AppColors.teal, 2),
+        errorBorder: outline(AppColors.expense),
+        focusedErrorBorder: outline(AppColors.expense, 2),
+      ),
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: AppColors.teal,
+        selectionHandleColor: AppColors.teal,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: t.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        titleTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: t.ink,
+        ),
+        contentTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          height: 1.45,
+          color: t.muted,
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: t.surface,
+        modalBackgroundColor: t.surface,
+        surfaceTintColor: Colors.transparent,
+        dragHandleColor: t.border,
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: t.snackBar,
+        contentTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          color: t.snackBarText,
+          fontSize: 14,
+        ),
+        actionTextColor: AppColors.teal,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: AppColors.teal,
+        linearTrackColor: t.border,
+      ),
     );
   }
+}
+
+class _Tokens {
+  const _Tokens({
+    required this.background,
+    required this.surface,
+    required this.border,
+    required this.ink,
+    required this.muted,
+    required this.indicator,
+    required this.segmentedSelected,
+    required this.segmentedSelectedText,
+    required this.snackBar,
+    required this.snackBarText,
+  });
+
+  final Color background;
+  final Color surface;
+  final Color border;
+  final Color ink;
+  final Color muted;
+  final Color indicator;
+  final Color segmentedSelected;
+  final Color segmentedSelectedText;
+  final Color snackBar;
+  final Color snackBarText;
+}
+
+/// Warna teks/ikon utama yang selalu terbaca, di tema terang maupun gelap.
+extension AppColorContext on BuildContext {
+  Color get ink => Theme.of(this).colorScheme.onSurface;
 }
 
 /// Gaya seragam untuk semua kolom isian.
@@ -234,8 +315,8 @@ InputDecoration appInput(
   }
 
   return InputDecoration(
-    labelText: label,
-    hintText: hint,
+    labelText: label == null ? null : tr(label),
+    hintText: hint == null ? null : tr(hint),
     prefixText: prefixText,
     prefixIcon: prefixIcon,
     suffixIcon: suffixIcon,

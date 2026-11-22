@@ -339,12 +339,23 @@ class BackupService {
       final data = jsonDecode(json) as Map<String, dynamic>;
       final type = TxType.values.byName(data['type'] as String);
       final account = _accountByName(finance, data['account'] as String);
-      final category = _categoryByName(
-        finance,
-        data['category'] as String,
-        type,
-      );
-      if (account == null || category == null) return false;
+      final toAccountName = data['toAccount'] as String?;
+      final toAccount = toAccountName == null
+          ? null
+          : _accountByName(finance, toAccountName);
+      final category = type == TxType.transfer
+          ? null
+          : _categoryByName(
+              finance,
+              data['category'] as String,
+              type,
+            );
+      if (account == null ||
+          (type == TxType.transfer &&
+              (toAccount == null || toAccount.id == account.id)) ||
+          (type != TxType.transfer && category == null)) {
+        return false;
+      }
       final frequency = RecurrenceFrequency.values.byName(
         data['frequency'] as String,
       );
@@ -352,7 +363,8 @@ class BackupService {
         type: type,
         amount: data['amount'] as int,
         accountId: account.id!,
-        categoryId: category.id,
+        toAccountId: toAccount?.id,
+        categoryId: category?.id,
         frequency: frequency,
         startDate: DateTime.parse(data['startDate'] as String),
         nextDate: DateTime.parse(data['nextDate'] as String),

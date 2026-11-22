@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
+import '../l10n/translated_text.dart';
 import '../providers/finance_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
@@ -53,7 +55,7 @@ class _ReportScreenState extends State<ReportScreen> {
             children: [
               IconButton(
                 icon: const Icon(Icons.chevron_left_rounded),
-                tooltip: 'Bulan sebelumnya',
+                tooltip: tr('Bulan sebelumnya'),
                 onPressed: () => _shift(-1),
               ),
               Expanded(
@@ -69,7 +71,7 @@ class _ReportScreenState extends State<ReportScreen> {
               ),
               IconButton(
                 icon: const Icon(Icons.chevron_right_rounded),
-                tooltip: 'Bulan berikutnya',
+                tooltip: tr('Bulan berikutnya'),
                 onPressed: _isCurrentMonth ? null : () => _shift(1),
               ),
             ],
@@ -123,9 +125,9 @@ class _ReportScreenState extends State<ReportScreen> {
                     child: DonutChart(
                       values: [for (final e in entries) e.value],
                       semanticLabel:
-                          'Pengeluaran per kategori. '
-                          '${entries.map((e) => '${f.categoryName(e.key)} ${rupiah(e.value)}').join(', ')}. '
-                          'Total ${rupiah(totalExpense)}.',
+                          '${tr('Pengeluaran per kategori')}. '
+                          '${entries.map((e) => '${tr(f.categoryName(e.key))} ${rupiah(e.value)}').join(', ')}. '
+                          '${tr('Total')} ${rupiah(totalExpense)}.',
                       center: SizedBox(
                         width: 90,
                         child: FittedBox(
@@ -178,8 +180,8 @@ class _ReportScreenState extends State<ReportScreen> {
                   container: true,
                   excludeSemantics: true,
                   label:
-                      'Tren pemasukan dan pengeluaran enam bulan. '
-                      '${trendData.map((m) => '${bulanTahun(m.month)}: masuk ${rupiah(m.income)}, keluar ${rupiah(m.expense)}').join('; ')}.',
+                      '${tr('Tren pemasukan dan pengeluaran enam bulan')}. '
+                      '${trendData.map((m) => '${bulanTahun(m.month)}: ${tr('masuk')} ${rupiah(m.income)}, ${tr('keluar')} ${rupiah(m.expense)}').join('; ')}.',
                   child: TrendBarChart(data: trendData),
                 ),
               ],

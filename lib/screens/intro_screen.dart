@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/translated_text.dart';
 import '../theme/app_theme.dart';
 
 class IntroScreen extends StatefulWidget {
@@ -79,7 +80,7 @@ class _IntroScreenState extends State<IntroScreen> {
                           child: Icon(
                             item.icon,
                             size: 72,
-                            color: AppColors.navy,
+                            color: scheme.onSurface,
                           ),
                         ),
                         const SizedBox(height: 32),
