@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:file_picker/file_picker.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../l10n/translated_text.dart';
 import '../providers/finance_provider.dart';
@@ -13,7 +15,6 @@ import '../services/backup_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
 import '../widgets/grouped_list.dart';
-import '../widgets/list_card.dart';
 import 'accounts_screen.dart';
 import 'budget_screen.dart';
 import 'categories_screen.dart';
@@ -55,16 +56,19 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _showAbout(BuildContext context) async {
-    final package = await PackageInfo.fromPlatform();
-    if (!context.mounted) return;
+  void _showAbout(BuildContext context) {
     showAboutDialog(
       context: context,
       applicationName: 'Flowly',
-      applicationVersion: '${package.version}+${package.buildNumber}',
+      applicationVersion: 'v1.0',
       children: const [
         SizedBox(height: 8),
-        Text('Pencatat keuangan offline. Data tersimpan di perangkat.'),
+        Text(
+          'Flowly adalah aplikasi keuangan pribadi untuk mencatat pemasukan '
+          'dan pengeluaran, memantau anggaran, serta mengelola target tabungan. '
+          'Data tersimpan secara lokal di perangkat dan dapat dicadangkan '
+          'dalam format CSV.',
+        ),
       ],
     );
   }
@@ -125,27 +129,28 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = context.watch<FinanceProvider>();
+    final settings = context.watch<AppSettings>();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profil')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          AppCard(
+          GestureDetector(
+            onTap: () => _editProfile(context),
+            child: AppCard(
             child: Row(
               children: [
-                const IconBadge(
-                  icon: Icons.account_balance_wallet_rounded,
-                  color: AppColors.navy,
-                  tint: AppColors.tealTint,
-                ),
+                CircleAvatar(radius: 30, backgroundColor: AppColors.tealTint,
+                  backgroundImage: settings.profilePhotoPath != null ? FileImage(File(settings.profilePhotoPath!)) : null,
+                  child: settings.profilePhotoPath == null ? Text(settings.profileName.isEmpty ? 'F' : settings.profileName[0].toUpperCase(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.navy)) : null),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Flowly',
+                        settings.profileName.isEmpty ? 'Flowly' : settings.profileName,
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
@@ -160,7 +165,9 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                const Icon(Icons.edit_outlined, size: 20),
               ],
+            ),
             ),
           ),
           const SectionHeader('Kelola'),
@@ -235,4 +242,114 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _editProfile(BuildContext context) async {
+    final settings = context.read<AppSettings>();
+    final picker = ImagePicker();
+    Future<void> choose(ImageSource source) async {
+      final image = await picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+      if (image == null) return;
+      final dir = await getApplicationSupportDirectory();
+      final path = '${dir.path}/profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await image.saveTo(path);
+      await settings.setProfilePhotoPath(path);
+    }
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('Pilih dari galeri'),
+            onTap: () => Navigator.pop(ctx, 'gallery'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.camera_alt_outlined),
+            title: const Text('Ambil foto'),
+            onTap: () => Navigator.pop(ctx, 'camera'),
+          ),
+          if (settings.profilePhotoPath != null)
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Hapus foto'),
+              onTap: () => Navigator.pop(ctx, 'delete'),
+            ),
+          ListTile(
+            leading: const Icon(Icons.edit_outlined),
+            title: const Text('Ubah nama'),
+            onTap: () => Navigator.pop(ctx, 'name'),
+          ),
+        ]),
+      ),
+    );
+    if (!context.mounted) return;
+    if (action == 'gallery' || action == 'camera') {
+      await choose(action == 'gallery' ? ImageSource.gallery : ImageSource.camera);
+    }
+    if (action == 'delete') await settings.setProfilePhotoPath(null);
+    if (action == 'name' && context.mounted) {
+      final name = await showDialog<String>(
+        context: context,
+        builder: (_) => _ProfileNameDialog(initialName: settings.profileName),
+      );
+      if (name != null) await settings.setProfileName(name);
+    }
+  }
+}
+
+class _ProfileNameDialog extends StatefulWidget {
+  const _ProfileNameDialog({required this.initialName});
+
+  final String initialName;
+
+  @override
+  State<_ProfileNameDialog> createState() => _ProfileNameDialogState();
+}
+
+class _ProfileNameDialogState extends State<_ProfileNameDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialName);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    title: Row(
+      children: [
+        const Icon(Icons.person_outline_rounded, color: AppColors.teal),
+        const SizedBox(width: 10),
+        const Text('Nama'),
+      ],
+    ),
+    content: TextField(
+      controller: _controller,
+      maxLength: 30,
+      autofocus: true,
+      textCapitalization: TextCapitalization.words,
+      decoration: const InputDecoration(
+        hintText: 'Nama (opsional)',
+        prefixIcon: Icon(Icons.badge_outlined),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Batal'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _controller.text),
+        child: const Text('Simpan'),
+      ),
+    ],
+  );
 }

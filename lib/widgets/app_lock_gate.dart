@@ -156,7 +156,9 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Selamat datang kembali',
+                        settings.profileName.isEmpty
+                        ? 'Selamat datang kembali'
+                            : 'Selamat datang kembali, ${settings.profileName}',
                     style: Theme.of(context).textTheme.headlineSmall
                         ?.copyWith(fontWeight: FontWeight.w700),
                     textAlign: TextAlign.center,

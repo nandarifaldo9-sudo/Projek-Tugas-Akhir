@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:io';
 
 class AppSettings extends ChangeNotifier {
   AppSettings(this._preferences)
@@ -21,7 +22,9 @@ class AppSettings extends ChangeNotifier {
       _secureScreenEnabled = _preferences.getBool(_secureScreenKey) ?? false,
       _languageCode = _readLanguage(_preferences),
       _introCompleted = _preferences.getBool(_introCompletedKey) ?? false,
-      _lastBackupAt = _readLastBackupAt(_preferences);
+      _lastBackupAt = _readLastBackupAt(_preferences),
+      _profileName = _preferences.getString(_profileNameKey) ?? '',
+      _profilePhotoPath = _preferences.getString(_profilePhotoKey);
 
   static const _themeKey = 'theme_mode';
   static const _lockKey = 'app_lock_enabled';
@@ -33,6 +36,8 @@ class AppSettings extends ChangeNotifier {
   static const _languageKey = 'language_code';
   static const _introCompletedKey = 'intro_completed';
   static const _lastBackupKey = 'last_backup_at';
+  static const _profileNameKey = 'profile_name';
+  static const _profilePhotoKey = 'profile_photo_path';
   static const lockTimeoutOptions = [30, 60, 300];
   static const budgetWarnOptions = [70, 80, 90];
 
@@ -47,6 +52,8 @@ class AppSettings extends ChangeNotifier {
   String _languageCode;
   bool _introCompleted;
   DateTime? _lastBackupAt;
+  String _profileName;
+  String? _profilePhotoPath;
 
   ThemeMode get themeMode => _themeMode;
   bool get appLockEnabled => _appLockEnabled;
@@ -58,6 +65,8 @@ class AppSettings extends ChangeNotifier {
   String get languageCode => _languageCode;
   bool get introCompleted => _introCompleted;
   DateTime? get lastBackupAt => _lastBackupAt;
+  String get profileName => _profileName;
+  String? get profilePhotoPath => _profilePhotoPath;
   Locale get locale =>
       Locale(_languageCode, _languageCode == 'id' ? 'ID' : 'US');
 
@@ -173,5 +182,42 @@ class AppSettings extends ChangeNotifier {
     _lastBackupAt = now;
     notifyListeners();
     return true;
+  }
+
+  Future<bool> setProfileName(String name) async {
+    final normalized = name.trim().characters.take(30).toString();
+    final saved = normalized.isEmpty
+        ? await _preferences.remove(_profileNameKey)
+        : await _preferences.setString(_profileNameKey, normalized);
+    if (!saved) return false;
+    _profileName = normalized;
+    notifyListeners();
+    return true;
+  }
+
+  Future<bool> setProfilePhotoPath(String? path) async {
+    final oldPath = _profilePhotoPath;
+    final saved = path == null
+        ? await _preferences.remove(_profilePhotoKey)
+        : await _preferences.setString(_profilePhotoKey, path);
+    if (!saved) return false;
+    _profilePhotoPath = path;
+    notifyListeners();
+    if (oldPath != null && oldPath != path) {
+      try { await File(oldPath).delete(); } on FileSystemException { /* already removed */ }
+    }
+    return true;
+  }
+
+  Future<void> clearProfile() async {
+    final photo = _profilePhotoPath;
+    await _preferences.remove(_profileNameKey);
+    await _preferences.remove(_profilePhotoKey);
+    _profileName = '';
+    _profilePhotoPath = null;
+    notifyListeners();
+    if (photo != null) {
+      try { await File(photo).delete(); } on FileSystemException { /* already removed */ }
+    }
   }
 }

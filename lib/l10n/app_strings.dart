@@ -183,8 +183,8 @@ final List<_Rule> _rules = [
     (m) => '${_t(m[1])} · ${m[2] == 'Masuk' ? 'Income' : 'Expense'}',
   ),
   _Rule(
-    RegExp(r'^Terakhir dicadangkan: (\d+) hari lalu$'),
-    (m) => 'Last backed up: ${m[1]} days ago',
+    RegExp(r'^Backup: (\d+) hari lalu$'),
+    (m) => 'Backup: ${m[1]} days ago',
   ),
   _Rule(RegExp(r'^(\d+) dtk$'), (m) => '${m[1]} sec'),
   _Rule(RegExp(r'^(\d+) mnt$'), (m) => '${m[1]} min'),
@@ -263,6 +263,13 @@ const Map<String, String> _en = {
   'Laporan': 'Reports',
   'Target': 'Goals',
   'Profil': 'Profile',
+  'Pilih dari galeri': 'Choose from gallery',
+  'Ketuk untuk mengubah profil': 'Tap to edit your profile',
+  'Ambil foto': 'Take a photo',
+  'Hapus foto': 'Remove photo',
+  'Ubah nama': 'Edit name',
+  'Nama': 'Name',
+  'Nama (opsional)': 'Name (optional)',
   'Tambah transaksi': 'Add transaction',
   'Selamat pagi': 'Good morning',
   'Selamat siang': 'Good afternoon',
@@ -285,14 +292,14 @@ const Map<String, String> _en = {
 
   // ── Pengantar
   'Kelola uang dengan tenang': 'Manage your money calmly',
-  'Catat pemasukan, pengeluaran, transfer, dan saldo semua akun dalam satu aplikasi.':
-      'Record income, expenses, transfers, and the balance of every account in one app.',
+  'Catat pemasukan, pengeluaran, dan transfer di satu tempat.':
+      'Track income, expenses, and transfers in one place.',
   'Tetapkan anggaran': 'Set budgets',
-  'Pantau pengeluaran per kategori dan dapatkan peringatan sebelum anggaran terlampaui.':
-      'Track spending by category and get warned before a budget is exceeded.',
+  'Pantau pengeluaran dan dapatkan peringatan saat anggaran hampir habis.':
+      'Track spending and get an alert when your budget is running low.',
   'Data tetap milikmu': 'Your data stays yours',
-  'Semua data tersimpan di perangkat. Simpan backup CSV secara berkala agar tetap aman.':
-      'All data is stored on your device. Save a CSV backup regularly to keep it safe.',
+  'Data tersimpan di perangkat. Buat backup CSV secara berkala.':
+      'Data stays on your device. Create CSV backups regularly.',
   'Mulai menggunakan Flowly': 'Start using Flowly',
 
   // ── Kunci aplikasi
@@ -346,8 +353,8 @@ const Map<String, String> _en = {
   'Contoh: E-wallet': 'Example: E-wallet',
   'Nama akun wajib diisi': 'Account name is required',
   'Saldo awal (opsional)': 'Starting balance (optional)',
-  'Saldo dihitung otomatis: saldo awal ditambah pemasukan, ditambah/dikurangi transfer antar akun, lalu dikurangi pengeluaran dan pergerakan dana target.':
-      'Balances are calculated automatically: starting balance plus income, plus or minus transfers between accounts, minus expenses and goal fund movements.',
+  'Saldo otomatis dihitung dari saldo awal, pemasukan, pengeluaran, transfer, dan dana target.':
+      'Balance is calculated from the starting amount, income, expenses, transfers, and goal funds.',
 
   // ── Kategori
   'Kelola Kategori': 'Manage Categories',
@@ -375,8 +382,8 @@ const Map<String, String> _en = {
   'Ubah Target': 'Edit Goal',
   'Detail Target': 'Goal Details',
   'Belum ada target': 'No goals yet',
-  'Buat target, misalnya laptop baru atau dana darurat, lalu setor sedikit demi sedikit. Tekan + di kanan atas.':
-      'Create a goal, such as a new laptop or an emergency fund, then deposit a little at a time. Tap + at the top right.',
+  'Buat target, lalu tambahkan setoran sedikit demi sedikit lewat tombol +.':
+      'Create a goal and add deposits over time with the + button.',
   'Nama target': 'Goal name',
   'Contoh: Laptop baru': 'Example: New laptop',
   'Nama target wajib diisi': 'Goal name is required',
@@ -427,8 +434,8 @@ const Map<String, String> _en = {
   'Hapus jadwal berulang?': 'Delete recurring schedule?',
   'Transaksi yang sudah dibuat tetap tersimpan.':
       'Transactions already created are kept.',
-  'Belum ada jadwal. Transaksi akan dibuat otomatis saat aplikasi dibuka setelah tanggal jatuh tempo.':
-      'No schedules yet. Transactions are created automatically when the app is opened after the due date.',
+  'Belum ada jadwal. Transaksi dibuat saat aplikasi dibuka setelah tanggal jatuh tempo.':
+      'No schedules yet. Transactions are created when you open the app after the due date.',
   'Mulai berikutnya': 'Next occurrence',
   'Simpan jadwal': 'Save schedule',
 
@@ -466,6 +473,8 @@ const Map<String, String> _en = {
   'Ekspor transaksi ke CSV': 'Export transactions to CSV',
   'Belum ada data untuk diekspor.': 'There is no data to export yet.',
   'Tentang Flowly': 'About Flowly',
+  'Flowly adalah aplikasi keuangan pribadi untuk mencatat pemasukan dan pengeluaran, memantau anggaran, serta mengelola target tabungan. Data tersimpan secara lokal di perangkat dan dapat dicadangkan dalam format CSV.':
+      'Flowly is a personal finance app for tracking income and expenses, monitoring budgets, and managing savings goals. Data is stored locally on your device and can be backed up as a CSV file.',
   'Pencatat keuangan offline. Data tersimpan di perangkat.':
       'Offline finance tracker. Data is stored on your device.',
   'Format CSV Flowly tidak dikenali.': 'Unrecognized Flowly CSV format.',
@@ -479,30 +488,28 @@ const Map<String, String> _en = {
   'Gelap': 'Dark',
   'Sistem': 'System',
   'Bahasa': 'Language',
-  'Sembunyikan saldo di layar Beranda': 'Hide the balance on the Home screen',
+  'Sembunyikan saldo beranda': 'Hide the Home balance',
   'Privasi': 'Privacy',
   'Kunci aplikasi': 'App lock',
-  'Gunakan biometrik atau kunci layar': 'Use biometrics or screen lock',
+  'Biometrik atau kunci layar': 'Biometrics or screen lock',
   'Waktu kunci otomatis': 'Auto-lock time',
   'Layar aman': 'Secure screen',
-  'Sembunyikan aplikasi dan blokir screenshot':
-      'Hide the app in recents and block screenshots',
+  'Blokir screenshot': 'Block screenshots',
   'Pengaturan layar aman gagal disimpan.':
       'Failed to save the secure screen setting.',
   'Akun default': 'Default account',
   'Akun pertama': 'First account',
   'Peringatan saat pengeluaran mencapai': 'Warn when spending reaches',
-  'Buat cadangan agar data tetap aman': 'Create a backup to keep your data safe',
-  'Simpan cadangan CSV secara berkala': 'Save CSV backups regularly',
-  'Belum pernah dicadangkan': 'Never backed up',
-  'Terakhir dicadangkan: hari ini': 'Last backed up: today',
-  'Terakhir dicadangkan: 1 hari lalu': 'Last backed up: 1 day ago',
+  'Backup lama. Buat yang baru.': 'Old backup. Create a new one.',
+  'Buat backup CSV berkala': 'Back up CSV regularly',
+  'Belum ada backup': 'No backup yet',
+  'Backup: hari ini': 'Backup: today',
+  'Backup: 1 hari lalu': 'Backup: 1 day ago',
   'Buat backup': 'Create backup',
   'Zona berbahaya': 'Danger zone',
   'Hapus semua data': 'Delete all data',
   'Hapus semua data?': 'Delete all data?',
-  'Mengembalikan aplikasi seperti baru dipasang':
-      'Reset the app as if newly installed',
+  'Hapus seluruh data aplikasi': 'Delete all app data',
   'Semua transaksi, akun, kategori, target, anggaran, dan transaksi berulang akan dihapus permanen dan tidak bisa dikembalikan.':
       'All transactions, accounts, categories, goals, budgets, and recurring transactions will be permanently deleted and cannot be restored.',
   'Semua data sudah dihapus.': 'All data has been deleted.',

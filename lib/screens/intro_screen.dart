@@ -20,17 +20,17 @@ class _IntroScreenState extends State<IntroScreen> {
     (
       icon: Icons.account_balance_wallet_rounded,
       title: 'Kelola uang dengan tenang',
-      subtitle: 'Catat pemasukan, pengeluaran, transfer, dan saldo semua akun dalam satu aplikasi.',
+      subtitle: 'Catat pemasukan, pengeluaran, dan transfer di satu tempat.',
     ),
     (
       icon: Icons.pie_chart_rounded,
       title: 'Tetapkan anggaran',
-      subtitle: 'Pantau pengeluaran per kategori dan dapatkan peringatan sebelum anggaran terlampaui.',
+      subtitle: 'Pantau pengeluaran dan dapatkan peringatan saat anggaran hampir habis.',
     ),
     (
       icon: Icons.lock_rounded,
       title: 'Data tetap milikmu',
-      subtitle: 'Semua data tersimpan di perangkat. Simpan backup CSV secara berkala agar tetap aman.',
+      subtitle: 'Data tersimpan di perangkat. Buat backup CSV secara berkala.',
     ),
   ];
 

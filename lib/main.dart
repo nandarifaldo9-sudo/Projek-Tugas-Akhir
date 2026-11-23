@@ -49,29 +49,9 @@ class FlowlyApp extends StatefulWidget {
 }
 
 class _FlowlyAppState extends State<FlowlyApp> {
-  String? _lastLanguage;
-
-  /// Membangun ulang seluruh widget agar teks yang dibuat lewat `tr()`
-  /// (tooltip, label navigasi, validator) ikut berganti bahasa.
-  void _rebuildAll() {
-    void rebuild(Element element) {
-      element.markNeedsBuild();
-      element.visitChildren(rebuild);
-    }
-
-    (context as Element).visitChildren(rebuild);
-  }
-
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final language = settings.languageCode;
-    if (_lastLanguage != null && _lastLanguage != language) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _rebuildAll();
-      });
-    }
-    _lastLanguage = language;
     return MaterialApp(
       title: 'Flowly',
       locale: settings.locale,

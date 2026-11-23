@@ -35,8 +35,8 @@ android {
     }
 
     defaultConfig {
-        // Replace the sample ID with a unique ID before publishing.
-        applicationId = "com.example.projek_tugas_akhir"
+        // ID unik aplikasi. Ganti dengan domain milikmu bila ingin dipublikasikan.
+        applicationId = "id.flowly.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

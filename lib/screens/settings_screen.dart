@@ -100,7 +100,10 @@ class SettingsScreen extends StatelessWidget {
     );
     if (confirmed != true) return;
     final error = await finance.resetAllData();
-    if (error == null) await settings.setDefaultAccountId(null);
+    if (error == null) {
+      await settings.setDefaultAccountId(null);
+      await settings.clearProfile();
+    }
     messenger.showSnackBar(
       SnackBar(content: Text(error ?? 'Semua data sudah dihapus.')),
     );
@@ -110,12 +113,12 @@ class SettingsScreen extends StatelessWidget {
       seconds < 60 ? '$seconds dtk' : '${seconds ~/ 60} mnt';
 
   static String _backupLabel(DateTime? backupAt) {
-    if (backupAt == null) return tr('Belum pernah dicadangkan');
+    if (backupAt == null) return tr('Belum ada backup');
     final difference = DateTime.now().difference(backupAt);
     final days = difference.inDays;
-    if (days == 0) return tr('Terakhir dicadangkan: hari ini');
-    if (days == 1) return tr('Terakhir dicadangkan: 1 hari lalu');
-    return tr('Terakhir dicadangkan: $days hari lalu');
+    if (days == 0) return tr('Backup: hari ini');
+    if (days == 1) return tr('Backup: 1 hari lalu');
+    return tr('Backup: $days hari lalu');
   }
 
   static bool _backupIsOld(DateTime? backupAt) =>
@@ -253,7 +256,7 @@ class SettingsScreen extends StatelessWidget {
               tint: AppColors.tealTint,
             ),
             title: 'Sembunyikan saldo',
-            subtitle: 'Sembunyikan saldo di layar Beranda',
+            subtitle: 'Sembunyikan saldo beranda',
             trailing: Switch(
               value: settings.hideBalance,
               onChanged: settings.setHideBalance,
@@ -269,7 +272,7 @@ class SettingsScreen extends StatelessWidget {
               tint: AppColors.tealTint,
             ),
             title: 'Kunci aplikasi',
-            subtitle: 'Gunakan biometrik atau kunci layar',
+            subtitle: 'Biometrik atau kunci layar',
             trailing: Switch(
               value: settings.appLockEnabled,
               onChanged: (value) => _toggleLock(context, settings, value),
@@ -311,7 +314,7 @@ class SettingsScreen extends StatelessWidget {
               tint: AppColors.tealTint,
             ),
             title: 'Layar aman',
-            subtitle: 'Sembunyikan aplikasi dan blokir screenshot',
+            subtitle: 'Blokir screenshot',
             trailing: Switch(
               value: settings.secureScreenEnabled,
               onChanged: (value) =>
@@ -382,8 +385,8 @@ class SettingsScreen extends StatelessWidget {
             ),
             title: _backupLabel(settings.lastBackupAt),
             subtitle: _backupIsOld(settings.lastBackupAt)
-                ? 'Buat cadangan agar data tetap aman'
-                : 'Simpan cadangan CSV secara berkala',
+                ? 'Backup lama. Buat yang baru.'
+                : 'Buat backup CSV berkala',
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => _createBackup(context, finance, settings),
           ),
@@ -400,7 +403,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             title: 'Hapus semua data',
             titleColor: AppColors.expense,
-            subtitle: 'Mengembalikan aplikasi seperti baru dipasang',
+            subtitle: 'Hapus seluruh data aplikasi',
             trailing: const Icon(
               Icons.chevron_right_rounded,
               color: AppColors.expense,

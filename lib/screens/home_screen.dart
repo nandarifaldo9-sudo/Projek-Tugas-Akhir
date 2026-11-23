@@ -55,7 +55,7 @@ class HomeScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
           Text(
-            '${_greeting()},',
+            '${_greeting()}${settings.profileName.isEmpty ? '' : ', ${settings.profileName}'}',
             style: TextStyle(
               color: scheme.onSurfaceVariant,
               fontSize: 14,
