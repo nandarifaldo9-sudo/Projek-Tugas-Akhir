@@ -76,6 +76,66 @@ void main() {
       expect(FinanceService.savedForGoal(1, deposits, asOf: asOf), 100);
     });
 
+    test(
+      'deposit edit projection excludes the old deposit and uses its date',
+      () {
+        final account = Account(id: 1, name: 'Tunai', initialBalance: 1000);
+        final expense = AppTransaction(
+          type: TxType.expense,
+          amount: 600,
+          accountId: 1,
+          categoryId: 1,
+          date: DateTime(2025, 3, 16),
+        );
+        final deposits = [
+          GoalDeposit(
+            id: 5,
+            goalId: 2,
+            accountId: 1,
+            amount: 400,
+            date: DateTime(2025, 3, 16),
+          ),
+          GoalDeposit(
+            id: 6,
+            goalId: 2,
+            accountId: 1,
+            amount: 100,
+            date: DateTime(2025, 3, 16),
+          ),
+        ];
+
+        expect(
+          FinanceService.accountBalance(
+            account,
+            [expense],
+            deposits,
+            asOf: DateTime(2025, 3, 16),
+            excludingDepositId: 5,
+          ),
+          300,
+        );
+        expect(
+          FinanceService.savedForGoal(
+            2,
+            deposits,
+            asOf: DateTime(2025, 3, 16),
+            excludingDepositId: 5,
+          ),
+          100,
+        );
+        expect(
+          FinanceService.accountBalance(
+            account,
+            [expense],
+            deposits,
+            asOf: asOf,
+            excludingDepositId: 5,
+          ),
+          1000,
+        );
+      },
+    );
+
     test('do not count future transactions in monthly summaries', () {
       final transactions = [
         AppTransaction(

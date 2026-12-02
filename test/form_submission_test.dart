@@ -44,6 +44,37 @@ void main() {
     },
   );
 
+  testWidgets('editing a recurring occurrence preserves its source metadata', (
+    tester,
+  ) async {
+    final provider = _SlowFinanceProvider();
+    addTearDown(provider.dispose);
+    final occurrenceDate = DateTime(2026, 2, 10);
+    final transaction = AppTransaction(
+      id: 9,
+      type: TxType.expense,
+      amount: 100,
+      accountId: 1,
+      categoryId: 1,
+      recurringRuleId: 4,
+      occurrenceDate: occurrenceDate,
+      date: occurrenceDate,
+      note: 'Tagihan',
+    );
+
+    await tester.pumpWidget(
+      _app(provider, AddTransactionScreen(existing: transaction)),
+    );
+    await _openForm(tester);
+    await tester.enterText(find.byType(TextFormField).first, '200');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(provider.updatedTransaction?.recurringRuleId, 4);
+    expect(provider.updatedTransaction?.occurrenceDate, occurrenceDate);
+    expect(provider.updatedTransaction?.amount, 200);
+  });
+
   testWidgets('budget dialog keeps its controller through the closing route', (
     tester,
   ) async {
@@ -173,6 +204,7 @@ class _SlowFinanceProvider extends FinanceProvider {
   final transactionResult = Completer<String?>();
   final goalResult = Completer<String?>();
   final depositResult = Completer<String?>();
+  AppTransaction? updatedTransaction;
   int transactionCalls = 0;
   int budgetCalls = 0;
   int goalCalls = 0;
@@ -203,6 +235,12 @@ class _SlowFinanceProvider extends FinanceProvider {
   Future<String?> addTransaction(AppTransaction transaction) {
     transactionCalls++;
     return transactionResult.future;
+  }
+
+  @override
+  Future<String?> updateTransaction(AppTransaction transaction) async {
+    updatedTransaction = transaction;
+    return null;
   }
 
   @override

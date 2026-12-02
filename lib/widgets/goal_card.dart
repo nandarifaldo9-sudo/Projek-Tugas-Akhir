@@ -22,7 +22,7 @@ class GoalProgressBar extends StatelessWidget {
         value: value.clamp(0.0, 1.0).toDouble(),
         minHeight: 10,
         backgroundColor: Theme.of(context).colorScheme.outlineVariant,
-        color: value >= 1 ? AppColors.income : AppColors.teal,
+        color: value >= 1 ? context.incomeText : context.tealText,
       ),
     );
   }
@@ -59,6 +59,7 @@ class GoalCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       goal.name,
+                      translate: false,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -101,7 +102,7 @@ class GoalCard extends StatelessWidget {
                 style: TextStyle(
                   color: remaining > 0
                       ? Theme.of(context).colorScheme.onSurfaceVariant
-                      : AppColors.income,
+                      : context.incomeText,
                   fontSize: 12.5,
                   fontWeight: remaining > 0 ? FontWeight.w400 : FontWeight.w600,
                 ),

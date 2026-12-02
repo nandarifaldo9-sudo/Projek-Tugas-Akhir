@@ -116,7 +116,7 @@ class _GoalWithdrawalScreenState extends State<GoalWithdrawalScreen> {
                 for (final account in finance.accounts)
                   DropdownMenuItem(
                     value: account.id,
-                    child: Text(account.name),
+                    child: Text(account.name, translate: false),
                   ),
               ],
               onChanged: (value) => setState(() => _accountId = value),

@@ -1,9 +1,13 @@
+import 'dart:math';
+
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../models/models.dart';
 
 class DatabaseHelper {
+  static final Random _secureRandom = Random.secure();
+
   DatabaseHelper({this.factory, this.databasePath});
 
   static final DatabaseHelper instance = DatabaseHelper._();
@@ -24,7 +28,7 @@ class DatabaseHelper {
     return databaseFactoryInstance.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 4,
+        version: 5,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },
@@ -69,7 +73,28 @@ class DatabaseHelper {
     if (oldVersion < 4) {
       await _migrateRecurringFrequencies(db);
     }
+    if (oldVersion < 5) {
+      await db.execute('ALTER TABLE goals ADD COLUMN backup_key TEXT');
+      final goals = await db.query('goals', columns: ['id']);
+      for (final goal in goals) {
+        await db.update(
+          'goals',
+          {'backup_key': _newBackupKey()},
+          where: 'id = ?',
+          whereArgs: [goal['id']],
+        );
+      }
+      await db.execute(
+        'CREATE UNIQUE INDEX goals_backup_key_unique '
+        'ON goals(backup_key)',
+      );
+    }
   }
+
+  static String _newBackupKey() => List.generate(
+    16,
+    (_) => _secureRandom.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
 
   Future<void> _migrateRecurringFrequencies(DatabaseExecutor db) async {
     await db.execute('''
@@ -158,7 +183,8 @@ class DatabaseHelper {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         target_amount INTEGER NOT NULL CHECK (target_amount > 0),
-        target_date TEXT
+        target_date TEXT,
+        backup_key TEXT NOT NULL UNIQUE
       )
     ''');
 
@@ -435,12 +461,25 @@ class DatabaseHelper {
 
   Future<int> insertGoal(Goal g) async {
     final db = await database;
-    return db.insert('goals', g.toMap());
+    final values = g.toMap();
+    values['backup_key'] ??= _newBackupKey();
+    return db.insert('goals', values);
   }
 
   Future<int> updateGoal(Goal g) async {
     final db = await database;
-    return db.update('goals', g.toMap(), where: 'id = ?', whereArgs: [g.id]);
+    final values = g.toMap();
+    if (g.backupKey == null) {
+      final rows = await db.query(
+        'goals',
+        columns: ['backup_key'],
+        where: 'id = ?',
+        whereArgs: [g.id],
+      );
+      if (rows.isEmpty) return 0;
+      values['backup_key'] = rows.first['backup_key'] ?? _newBackupKey();
+    }
+    return db.update('goals', values, where: 'id = ?', whereArgs: [g.id]);
   }
 
   Future<int> deleteGoal(int id) async {
@@ -455,7 +494,9 @@ class DatabaseHelper {
   ]) async {
     final db = await database;
     await db.transaction((txn) async {
-      await txn.insert('goals', goal.toMap());
+      final goalValues = goal.toMap();
+      goalValues['backup_key'] ??= _newBackupKey();
+      await txn.insert('goals', goalValues);
       for (final deposit in goalDeposits) {
         await txn.insert('deposits', deposit.toMap());
       }
@@ -568,8 +609,30 @@ class DatabaseHelper {
 
   Future<int> saveRecurringRule(RecurringRule rule) async {
     final db = await database;
-    if (rule.id == null) return db.insert('recurring_rules', rule.toMap());
-    return db.update(
+    return _saveRecurringRule(db, rule);
+  }
+
+  Future<int> saveRecurringRuleAndMaterializeDue(
+    RecurringRule rule,
+    DateTime throughDate,
+  ) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final saved = await _saveRecurringRule(txn, rule);
+      if (rule.id != null && saved == 0) return 0;
+      await _materializeDueRecurring(txn, throughDate);
+      return saved;
+    });
+  }
+
+  Future<int> _saveRecurringRule(
+    DatabaseExecutor executor,
+    RecurringRule rule,
+  ) async {
+    if (rule.id == null) {
+      return executor.insert('recurring_rules', rule.toMap());
+    }
+    return executor.update(
       'recurring_rules',
       rule.toMap(),
       where: 'id = ?',
@@ -584,59 +647,66 @@ class DatabaseHelper {
 
   Future<int> materializeDueRecurring(DateTime throughDate) async {
     final db = await database;
-    return db.transaction((txn) async {
-      final rows = await txn.query(
-        'recurring_rules',
-        where: 'enabled = 1',
-        orderBy: 'id',
-      );
-      var inserted = 0;
-      final through = DateTime(
-        throughDate.year,
-        throughDate.month,
-        throughDate.day,
-      );
-      for (final row in rows) {
-        var rule = RecurringRule.fromMap(row);
-        while (!_dateOnly(rule.nextDate).isAfter(through)) {
-          final occurrence = _dateOnly(rule.nextDate);
-          final result = await txn.insert('transactions', {
-            'type': rule.type.name,
-            'amount': rule.amount,
-            'account_id': rule.accountId,
-            'to_account_id': rule.toAccountId,
-            'category_id': rule.categoryId,
-            'date': dateKey(occurrence),
-            'note': rule.note,
-            'recurring_rule_id': rule.id,
-            'occurrence_date': dateKey(occurrence),
-          }, conflictAlgorithm: ConflictAlgorithm.ignore);
-          if (result != 0) inserted++;
-          final next = _nextOccurrence(rule, occurrence);
-          await txn.update(
-            'recurring_rules',
-            {'next_date': dateKey(next)},
-            where: 'id = ?',
-            whereArgs: [rule.id],
-          );
-          rule = RecurringRule(
-            id: rule.id,
-            type: rule.type,
-            amount: rule.amount,
-            accountId: rule.accountId,
-            toAccountId: rule.toAccountId,
-            categoryId: rule.categoryId,
-            frequency: rule.frequency,
-            startDate: rule.startDate,
-            nextDate: next,
-            dayOfMonth: rule.dayOfMonth,
-            note: rule.note,
-            enabled: rule.enabled,
-          );
-        }
+    return db.transaction(
+      (txn) => _materializeDueRecurring(txn, throughDate),
+    );
+  }
+
+  Future<int> _materializeDueRecurring(
+    DatabaseExecutor executor,
+    DateTime throughDate,
+  ) async {
+    final rows = await executor.query(
+      'recurring_rules',
+      where: 'enabled = 1',
+      orderBy: 'id',
+    );
+    var inserted = 0;
+    final through = DateTime(
+      throughDate.year,
+      throughDate.month,
+      throughDate.day,
+    );
+    for (final row in rows) {
+      var rule = RecurringRule.fromMap(row);
+      while (!_dateOnly(rule.nextDate).isAfter(through)) {
+        final occurrence = _dateOnly(rule.nextDate);
+        final result = await executor.insert('transactions', {
+          'type': rule.type.name,
+          'amount': rule.amount,
+          'account_id': rule.accountId,
+          'to_account_id': rule.toAccountId,
+          'category_id': rule.categoryId,
+          'date': dateKey(occurrence),
+          'note': rule.note,
+          'recurring_rule_id': rule.id,
+          'occurrence_date': dateKey(occurrence),
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        if (result != 0) inserted++;
+        final next = _nextOccurrence(rule, occurrence);
+        await executor.update(
+          'recurring_rules',
+          {'next_date': dateKey(next)},
+          where: 'id = ?',
+          whereArgs: [rule.id],
+        );
+        rule = RecurringRule(
+          id: rule.id,
+          type: rule.type,
+          amount: rule.amount,
+          accountId: rule.accountId,
+          toAccountId: rule.toAccountId,
+          categoryId: rule.categoryId,
+          frequency: rule.frequency,
+          startDate: rule.startDate,
+          nextDate: next,
+          dayOfMonth: rule.dayOfMonth,
+          note: rule.note,
+          enabled: rule.enabled,
+        );
       }
-      return inserted;
-    });
+    }
+    return inserted;
   }
 
   DateTime _nextOccurrence(RecurringRule rule, DateTime current) {

@@ -112,6 +112,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         accountId: _accountId!,
         toAccountId: _type == TxType.transfer ? _toAccountId : null,
         categoryId: _type == TxType.transfer ? null : _categoryId,
+        recurringRuleId: widget.existing?.recurringRuleId,
+        occurrenceDate: widget.existing?.occurrenceDate,
         date: _date,
         note: _noteCtrl.text.trim(),
       );
@@ -227,7 +229,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               ),
               items: [
                 for (final a in f.accounts)
-                  DropdownMenuItem(value: a.id, child: Text(a.name)),
+                  DropdownMenuItem(
+                    value: a.id,
+                    child: Text(a.name, translate: false),
+                  ),
               ],
               onChanged: (v) => setState(() {
                 _accountId = v;
@@ -249,7 +254,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 decoration: appInput('Akun tujuan'),
                 items: [
                   for (final a in f.accounts.where((a) => a.id != _accountId))
-                    DropdownMenuItem(value: a.id, child: Text(a.name)),
+                    DropdownMenuItem(
+                      value: a.id,
+                      child: Text(a.name, translate: false),
+                    ),
                 ],
                 onChanged: (v) => setState(() => _toAccountId = v),
                 validator: (v) => v == null
@@ -265,7 +273,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 decoration: appInput('Kategori'),
                 items: [
                   for (final c in categories)
-                    DropdownMenuItem(value: c.id, child: Text(c.name)),
+                    DropdownMenuItem(
+                      value: c.id,
+                      child: Text(c.name, translate: false),
+                    ),
                 ],
                 onChanged: (v) => setState(() => _categoryId = v),
                 validator: (v) => v == null ? 'Pilih kategori' : null,

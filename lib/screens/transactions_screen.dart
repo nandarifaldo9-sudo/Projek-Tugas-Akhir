@@ -267,7 +267,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       for (final account in finance.accounts)
                         DropdownMenuItem<int?>(
                           value: account.id,
-                          child: Text(account.name),
+                          child: Text(account.name, translate: false),
                         ),
                     ],
                     onChanged: (value) =>

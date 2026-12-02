@@ -104,12 +104,14 @@ class Goal {
   final String name;
   final int targetAmount;
   final DateTime? targetDate;
+  final String? backupKey;
 
   const Goal({
     this.id,
     required this.name,
     required this.targetAmount,
     this.targetDate,
+    this.backupKey,
   });
 
   factory Goal.fromMap(Map<String, Object?> m) {
@@ -119,6 +121,7 @@ class Goal {
       name: m['name'] as String,
       targetAmount: m['target_amount'] as int,
       targetDate: d == null ? null : DateTime.parse(d),
+      backupKey: m['backup_key'] as String?,
     );
   }
 
@@ -127,6 +130,7 @@ class Goal {
     'name': name,
     'target_amount': targetAmount,
     'target_date': targetDate == null ? null : dateKey(targetDate!),
+    'backup_key': backupKey,
   };
 }
 

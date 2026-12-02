@@ -6,20 +6,43 @@ import '../models/models.dart';
 import '../providers/finance_provider.dart';
 
 class BackupImportResult {
-  const BackupImportResult({required this.imported, required this.skipped});
+  const BackupImportResult({
+    required this.imported,
+    required this.skipped,
+    this.unresolvedGoalHistory = 0,
+  });
 
   final int imported;
   final int skipped;
+  final int unresolvedGoalHistory;
 }
 
 class BackupService {
   BackupService._();
 
+  static const _headers = [
+    'Tanggal',
+    'Jenis',
+    'Kategori',
+    'Akun',
+    'Nominal',
+    'Catatan',
+    '_flowly_v2',
+  ];
+
   static String buildCsv(FinanceProvider finance) {
     final rows = <List<String>>[
-      ['Tanggal', 'Jenis', 'Kategori', 'Akun', 'Nominal', 'Catatan'],
+      _headers,
       for (final account in finance.accounts)
-        ['', '_akun', '', _safe(account.name), '${account.initialBalance}', ''],
+        [
+          '',
+          '_akun',
+          '',
+          _safe(account.name),
+          '${account.initialBalance}',
+          '',
+          '',
+        ],
       for (final category in finance.categories)
         [
           '',
@@ -27,6 +50,7 @@ class BackupService {
               ? '_kategori_masuk'
               : '_kategori_keluar',
           _safe(category.name),
+          '',
           '',
           '',
           '',
@@ -39,6 +63,7 @@ class BackupService {
           '',
           '${goal.targetAmount}',
           '',
+          _metadata({'goalKey': goal.backupKey}),
         ],
       for (final budget in finance.budgets)
         [
@@ -47,6 +72,7 @@ class BackupService {
           _safe(finance.categoryName(budget.categoryId)),
           '',
           '${budget.amount}',
+          '',
           '',
         ],
       for (final rule in finance.recurringRules)
@@ -69,6 +95,7 @@ class BackupService {
             'note': rule.note,
             'enabled': rule.enabled,
           }),
+          '',
         ],
       for (final transaction in finance.transactions)
         [
@@ -91,6 +118,12 @@ class BackupService {
           ),
           '${transaction.amount}',
           _safe(transaction.note),
+          transaction.type == TxType.transfer
+              ? _metadata({
+                  'fromAccount': finance.accountName(transaction.accountId),
+                  'toAccount': finance.accountName(transaction.toAccountId),
+                })
+              : '',
         ],
       for (final deposit in finance.deposits)
         [
@@ -100,6 +133,7 @@ class BackupService {
           _safe(finance.accountName(deposit.accountId)),
           '${deposit.amount}',
           _safe(deposit.note),
+          _metadata({'goalKey': finance.goalById(deposit.goalId)?.backupKey}),
         ],
       for (final withdrawal in finance.withdrawals)
         [
@@ -109,6 +143,9 @@ class BackupService {
           _safe(finance.accountName(withdrawal.accountId)),
           '${withdrawal.amount}',
           _safe(withdrawal.note),
+          _metadata({
+            'goalKey': finance.goalById(withdrawal.goalId)?.backupKey,
+          }),
         ],
     ];
     return csv.encode(rows);
@@ -119,17 +156,38 @@ class BackupService {
     String contents,
   ) async {
     final rows = csv.decode(contents);
+    final header = rows.isEmpty
+        ? const <String>[]
+        : rows.first.map((cell) => cell.toString()).toList();
+    final isVersion2 =
+        header.length == _headers.length && header.last == _headers.last;
     if (rows.isEmpty ||
         rows.first.length < 6 ||
-        rows.first.take(6).map((cell) => cell.toString()).join('|') !=
+        header.take(6).join('|') !=
             'Tanggal|Jenis|Kategori|Akun|Nominal|Catatan') {
       throw const FormatException('Format CSV Flowly tidak dikenali.');
+    }
+    if (header.length != 6 && !isVersion2) {
+      throw const FormatException('Versi metadata CSV Flowly tidak dikenali.');
     }
 
     var imported = 0;
     var skipped = 0;
+    var unresolvedGoalHistory = 0;
     final seenRecords = <String, int>{};
     final existingRecords = <String, int>{};
+    final goalIdsByKey = <String, int>{};
+    final invalidGoalKeys = <String>{};
+    final legacyGoalIdsByName = <String, int>{};
+    final legacyGoalNameCounts = <String, int>{};
+    final seenLegacyGoalRecords = <String, int>{};
+    if (!isVersion2) {
+      for (final rawRow in rows.skip(1)) {
+        if (rawRow.length < 6 || rawRow[1].toString() != '_target') continue;
+        final name = _unescape(rawRow[2].toString());
+        if (name.isNotEmpty) _count(legacyGoalNameCounts, name);
+      }
+    }
     for (final transaction in finance.transactions) {
       _count(existingRecords, _transactionKey(transaction));
     }
@@ -152,6 +210,7 @@ class BackupService {
       final accountField = _unescape(row[3]);
       final amount = int.tryParse(row[4]);
       final note = _unescape(row[5]);
+      final metadata = isVersion2 ? _decodeMetadata(row) : null;
 
       switch (type) {
         case '_akun':
@@ -185,9 +244,7 @@ class BackupService {
           }
           break;
         case '_target':
-          if (categoryName.isEmpty ||
-              amount == null ||
-              finance.goals.any((g) => g.name == categoryName)) {
+          if (categoryName.isEmpty || amount == null) {
             skipped++;
           } else {
             final targetDate = date.isEmpty ? null : DateTime.tryParse(date);
@@ -195,14 +252,78 @@ class BackupService {
               skipped++;
               break;
             }
-            final error = await finance.saveGoal(
-              Goal(
+            if (isVersion2) {
+              final key = metadata?['goalKey'];
+              if (key is! String || key.isEmpty) {
+                skipped++;
+                break;
+              }
+              final existing = finance.goals.where(
+                (goal) => goal.backupKey == key,
+              );
+              if (existing.isNotEmpty) {
+                final goal = existing.first;
+                if (!_sameGoal(goal, categoryName, amount, targetDate)) {
+                  invalidGoalKeys.add(key);
+                  skipped++;
+                  break;
+                }
+                goalIdsByKey[key] = goal.id!;
+                skipped++;
+                break;
+              }
+              final error = await finance.saveGoal(
+                Goal(
+                  name: categoryName,
+                  targetAmount: amount,
+                  targetDate: targetDate,
+                  backupKey: key,
+                ),
+              );
+              if (error != null) {
+                skipped++;
+                break;
+              }
+              final saved = finance.goals.firstWhere(
+                (goal) => goal.backupKey == key,
+              );
+              goalIdsByKey[key] = saved.id!;
+              imported++;
+            } else {
+              final goal = Goal(
                 name: categoryName,
                 targetAmount: amount,
                 targetDate: targetDate,
-              ),
-            );
-            error == null ? imported++ : skipped++;
+              );
+              final key = _goalContentKey(goal);
+              final occurrence = (seenLegacyGoalRecords[key] ?? 0) + 1;
+              seenLegacyGoalRecords[key] = occurrence;
+              final matches = finance.goals
+                  .where((existing) => _goalContentKey(existing) == key)
+                  .toList();
+              if (occurrence <= matches.length) {
+                skipped++;
+                if ((legacyGoalNameCounts[categoryName] ?? 0) == 1 &&
+                    matches.length == 1) {
+                  legacyGoalIdsByName[categoryName] = matches.single.id!;
+                }
+                break;
+              }
+              final error = await finance.saveGoal(goal);
+              if (error != null) {
+                skipped++;
+                break;
+              }
+              final saved = finance.goals.firstWhere(
+                (existing) =>
+                    existing.backupKey != null &&
+                    _goalContentKey(existing) == key,
+              );
+              imported++;
+              if ((legacyGoalNameCounts[categoryName] ?? 0) == 1) {
+                legacyGoalIdsByName[categoryName] = saved.id!;
+              }
+            }
           }
           break;
         case '_anggaran':
@@ -238,13 +359,24 @@ class BackupService {
             skipped++;
             break;
           }
-          final transferAccounts = accountField.split(' → ');
-          final account = type == 'Transfer'
-              ? _accountByName(finance, transferAccounts.first)
-              : _accountByName(finance, accountField);
-          final toAccount = type == 'Transfer' && transferAccounts.length == 2
-              ? _accountByName(finance, transferAccounts.last)
-              : null;
+          Account? account;
+          Account? toAccount;
+          if (type == 'Transfer' && isVersion2) {
+            final fromName = metadata?['fromAccount'];
+            final toName = metadata?['toAccount'];
+            if (fromName is String && toName is String) {
+              account = _accountByName(finance, fromName);
+              toAccount = _accountByName(finance, toName);
+            }
+          } else if (type == 'Transfer') {
+            final transferAccounts = accountField.split(' → ');
+            account = _accountByName(finance, transferAccounts.first);
+            if (transferAccounts.length == 2) {
+              toAccount = _accountByName(finance, transferAccounts.last);
+            }
+          } else {
+            account = _accountByName(finance, accountField);
+          }
           final category = type == 'Transfer'
               ? null
               : _categoryByName(
@@ -286,15 +418,45 @@ class BackupService {
             break;
           }
           final transactionDate = DateTime.tryParse(date);
-          final goal = _goalByName(finance, categoryName);
+          int? goalId;
+          if (isVersion2) {
+            final key = metadata?['goalKey'];
+            if (key is String && !invalidGoalKeys.contains(key)) {
+              goalId =
+                  goalIdsByKey[key] ??
+                  finance.goals
+                      .where((goal) => goal.backupKey == key)
+                      .firstOrNull
+                      ?.id;
+            }
+          } else {
+            goalId = legacyGoalIdsByName[categoryName];
+            if (goalId == null &&
+                (legacyGoalNameCounts[categoryName] ?? 0) == 0) {
+              final matching = finance.goals
+                  .where((goal) => goal.name == categoryName)
+                  .toList();
+              if (matching.length == 1) goalId = matching.single.id;
+            }
+          }
           final account = _accountByName(finance, accountField);
-          if (transactionDate == null || goal == null || account == null) {
+          if (transactionDate == null || goalId == null || account == null) {
             skipped++;
+            if (transactionDate != null &&
+                account != null &&
+                (isVersion2 ||
+                    (legacyGoalNameCounts[categoryName] ?? 0) > 1 ||
+                    finance.goals
+                            .where((goal) => goal.name == categoryName)
+                            .length >
+                        1)) {
+              unresolvedGoalHistory++;
+            }
             break;
           }
           if (type == 'Setoran target') {
             final deposit = GoalDeposit(
-              goalId: goal.id!,
+              goalId: goalId,
               accountId: account.id!,
               amount: amount,
               date: transactionDate,
@@ -309,7 +471,7 @@ class BackupService {
             error == null ? imported++ : skipped++;
           } else {
             final withdrawal = GoalWithdrawal(
-              goalId: goal.id!,
+              goalId: goalId,
               accountId: account.id!,
               amount: amount,
               date: transactionDate,
@@ -328,7 +490,11 @@ class BackupService {
           skipped++;
       }
     }
-    return BackupImportResult(imported: imported, skipped: skipped);
+    return BackupImportResult(
+      imported: imported,
+      skipped: skipped,
+      unresolvedGoalHistory: unresolvedGoalHistory,
+    );
   }
 
   static Future<bool> _importRecurringRule(
@@ -345,11 +511,7 @@ class BackupService {
           : _accountByName(finance, toAccountName);
       final category = type == TxType.transfer
           ? null
-          : _categoryByName(
-              finance,
-              data['category'] as String,
-              type,
-            );
+          : _categoryByName(finance, data['category'] as String, type);
       if (account == null ||
           (type == TxType.transfer &&
               (toAccount == null || toAccount.id == account.id)) ||
@@ -377,11 +539,14 @@ class BackupService {
             existing.type == rule.type &&
             existing.amount == rule.amount &&
             existing.accountId == rule.accountId &&
+            existing.toAccountId == rule.toAccountId &&
             existing.categoryId == rule.categoryId &&
             existing.frequency == rule.frequency &&
             existing.startDate == rule.startDate &&
             existing.nextDate == rule.nextDate &&
-            existing.note == rule.note,
+            existing.dayOfMonth == rule.dayOfMonth &&
+            existing.note == rule.note &&
+            existing.enabled == rule.enabled,
       );
       if (duplicate) return false;
       return await finance.saveRecurringRule(rule) == null;
@@ -406,6 +571,35 @@ class BackupService {
   static void _count(Map<String, int> counts, String key) {
     counts[key] = (counts[key] ?? 0) + 1;
   }
+
+  static String _metadata(Map<String, Object?> values) => jsonEncode(values);
+
+  static Map<String, dynamic>? _decodeMetadata(List<String> row) {
+    if (row.length < 7 || row[6].isEmpty) return null;
+    try {
+      final decoded = jsonDecode(row[6]);
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static bool _sameGoal(
+    Goal goal,
+    String name,
+    int amount,
+    DateTime? targetDate,
+  ) =>
+      goal.name == name &&
+      goal.targetAmount == amount &&
+      (goal.targetDate == null ? null : dateKey(goal.targetDate!)) ==
+          (targetDate == null ? null : dateKey(targetDate));
+
+  static String _goalContentKey(Goal goal) => jsonEncode([
+    goal.name,
+    goal.targetAmount,
+    goal.targetDate == null ? null : dateKey(goal.targetDate!),
+  ]);
 
   static String _transactionKey(AppTransaction t) => jsonEncode([
     t.type.name,
@@ -443,13 +637,6 @@ class BackupService {
 
   static Category? _expenseCategory(FinanceProvider finance, String name) =>
       _categoryByName(finance, name, TxType.expense);
-
-  static Goal? _goalByName(FinanceProvider finance, String name) {
-    for (final goal in finance.goals) {
-      if (goal.name == name) return goal;
-    }
-    return null;
-  }
 
   static String _unescape(String value) {
     if (value.startsWith("'") &&

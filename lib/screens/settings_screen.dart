@@ -337,7 +337,10 @@ class SettingsScreen extends StatelessWidget {
                   child: Text('Akun pertama'),
                 ),
                 for (final a in finance.accounts)
-                  DropdownMenuItem<int?>(value: a.id, child: Text(a.name)),
+                  DropdownMenuItem<int?>(
+                    value: a.id,
+                    child: Text(a.name, translate: false),
+                  ),
               ],
               onChanged: settings.setDefaultAccountId,
             ),
@@ -402,7 +405,7 @@ class SettingsScreen extends StatelessWidget {
               tint: AppColors.expenseTint,
             ),
             title: 'Hapus semua data',
-            titleColor: AppColors.expense,
+            titleColor: context.expenseText,
             subtitle: 'Hapus seluruh data aplikasi',
             trailing: const Icon(
               Icons.chevron_right_rounded,

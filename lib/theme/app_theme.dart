@@ -11,6 +11,14 @@ class AppColors {
   static const surface = Color(0xFFFFFFFF);
   static const income = Color(0xFF16A36A);
   static const expense = Color(0xFFE45B64);
+  static const incomeTextOnLight = Color(0xFF0E6B45);
+  static const expenseTextOnLight = Color(0xFFB32632);
+  static const warningTextOnLight = Color(0xFF7A4A00);
+  static const tealTextOnLight = Color(0xFF08796E);
+  static const incomeTextOnDark = Color(0xFF61D6A4);
+  static const expenseTextOnDark = Color(0xFFFF8A8A);
+  static const warningTextOnDark = Color(0xFFFFC56E);
+  static const tealTextOnDark = Color(0xFF5ADBCD);
 
   static const incomeTint = Color(0x1F16A36A);
   static const expenseTint = Color(0x1FE45B64);
@@ -34,7 +42,7 @@ class AppTheme {
           onSecondary: AppColors.navy,
           surface: AppColors.surface,
           onSurface: AppColors.navy,
-          error: AppColors.expense,
+          error: AppColors.expenseTextOnLight,
         );
     return _build(
       const _Tokens(
@@ -65,7 +73,7 @@ class AppTheme {
           onSecondary: AppColors.navy,
           surface: const Color(0xFF202C3A),
           onSurface: const Color(0xFFF2F5F8),
-          error: AppColors.expense,
+          error: AppColors.expenseTextOnDark,
         );
     return _build(
       const _Tokens(
@@ -100,6 +108,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      brightness: scheme.brightness,
       colorScheme: scheme,
       fontFamily: 'Inter',
       scaffoldBackgroundColor: t.background,
@@ -110,9 +119,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: t.background,
@@ -221,9 +228,7 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: t.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         titleTextStyle: TextStyle(
           fontFamily: 'Inter',
           fontSize: 19,
@@ -256,9 +261,7 @@ class AppTheme {
           fontSize: 14,
         ),
         actionTextColor: AppColors.teal,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.teal,
@@ -297,6 +300,21 @@ class _Tokens {
 /// Warna teks/ikon utama yang selalu terbaca, di tema terang maupun gelap.
 extension AppColorContext on BuildContext {
   Color get ink => Theme.of(this).colorScheme.onSurface;
+  Color get incomeText =>
+      Theme.of(this).colorScheme.brightness == Brightness.dark
+      ? AppColors.incomeTextOnDark
+      : AppColors.incomeTextOnLight;
+  Color get expenseText =>
+      Theme.of(this).colorScheme.brightness == Brightness.dark
+      ? AppColors.expenseTextOnDark
+      : AppColors.expenseTextOnLight;
+  Color get warningText =>
+      Theme.of(this).colorScheme.brightness == Brightness.dark
+      ? AppColors.warningTextOnDark
+      : AppColors.warningTextOnLight;
+  Color get tealText => Theme.of(this).colorScheme.brightness == Brightness.dark
+      ? AppColors.tealTextOnDark
+      : AppColors.tealTextOnLight;
 }
 
 /// Gaya seragam untuk semua kolom isian.
@@ -306,6 +324,7 @@ InputDecoration appInput(
   String? prefixText,
   Widget? prefixIcon,
   Widget? suffixIcon,
+  bool translateLabel = true,
 }) {
   OutlineInputBorder border(Color color, [double width = 1]) {
     return OutlineInputBorder(
@@ -315,7 +334,11 @@ InputDecoration appInput(
   }
 
   return InputDecoration(
-    labelText: label == null ? null : tr(label),
+    labelText: label == null
+        ? null
+        : translateLabel
+        ? tr(label)
+        : label,
     hintText: hint == null ? null : tr(hint),
     prefixText: prefixText,
     prefixIcon: prefixIcon,

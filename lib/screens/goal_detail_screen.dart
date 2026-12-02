@@ -122,7 +122,7 @@ class GoalDetailScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(goal.name),
+        title: Text(goal.name, translate: false),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_outlined),
@@ -210,6 +210,7 @@ class GoalDetailScreen extends StatelessWidget {
               title: '+${rupiah(d.amount)}',
               subtitle:
                   '${f.accountName(d.accountId)} · ${tanggal(d.date)}${d.note.isNotEmpty ? ' · ${d.note}' : ''}',
+              translateSubtitle: false,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -251,6 +252,7 @@ class GoalDetailScreen extends StatelessWidget {
                   '${f.accountName(withdrawal.accountId)} · '
                   '${tanggal(withdrawal.date)}'
                   '${withdrawal.note.isNotEmpty ? ' · ${withdrawal.note}' : ''}',
+              translateSubtitle: false,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(

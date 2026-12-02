@@ -77,6 +77,7 @@ class CategoriesScreen extends StatelessWidget {
               tint: isIncome ? AppColors.incomeTint : AppColors.expenseTint,
             ),
             title: c.name,
+            translateTitle: false,
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline, size: 20),
               color: AppColors.expense,
@@ -208,7 +209,7 @@ class _CategoryDialogState extends State<_CategoryDialog> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 8),
-                Text(_error!, style: const TextStyle(color: AppColors.expense)),
+                Text(_error!, style: TextStyle(color: context.expenseText)),
               ],
             ],
           ),

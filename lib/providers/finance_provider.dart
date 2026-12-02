@@ -52,6 +52,7 @@ class FinanceProvider extends ChangeNotifier {
 
   bool loading = true;
   String? error;
+  String? _budgetWarningError;
 
   Future<void> load() async {
     String? recurringError;
@@ -540,8 +541,11 @@ class FinanceProvider extends ChangeNotifier {
     );
     if (error != null) return error;
     try {
-      await _db.saveRecurringRule(rule);
-      await _db.materializeDueRecurring(DateTime.now());
+      final count = await _db.saveRecurringRuleAndMaterializeDue(
+        rule,
+        DateTime.now(),
+      );
+      if (rule.id != null && count == 0) return 'Jadwal tidak ditemukan.';
     } on DatabaseException {
       return 'Gagal menyimpan transaksi berulang.';
     }
@@ -563,23 +567,27 @@ class FinanceProvider extends ChangeNotifier {
 
   Future<String?> toggleRecurringRule(RecurringRule rule, bool enabled) async {
     try {
-      await _db.saveRecurringRule(
-        RecurringRule(
-          id: rule.id,
-          type: rule.type,
-          amount: rule.amount,
-          accountId: rule.accountId,
-          toAccountId: rule.toAccountId,
-          categoryId: rule.categoryId,
-          frequency: rule.frequency,
-          startDate: rule.startDate,
-          nextDate: rule.nextDate,
-          dayOfMonth: rule.dayOfMonth,
-          note: rule.note,
-          enabled: enabled,
-        ),
+      final updated = RecurringRule(
+        id: rule.id,
+        type: rule.type,
+        amount: rule.amount,
+        accountId: rule.accountId,
+        toAccountId: rule.toAccountId,
+        categoryId: rule.categoryId,
+        frequency: rule.frequency,
+        startDate: rule.startDate,
+        nextDate: rule.nextDate,
+        dayOfMonth: rule.dayOfMonth,
+        note: rule.note,
+        enabled: enabled,
       );
-      if (enabled) await _db.materializeDueRecurring(DateTime.now());
+      final count = enabled
+          ? await _db.saveRecurringRuleAndMaterializeDue(
+              updated,
+              DateTime.now(),
+            )
+          : await _db.saveRecurringRule(updated);
+      if (count == 0) return 'Jadwal tidak ditemukan.';
     } on DatabaseException {
       return 'Gagal mengubah status transaksi berulang.';
     }
@@ -595,8 +603,17 @@ class FinanceProvider extends ChangeNotifier {
     return null;
   }
 
-  int savedFor(int goalId) =>
-      FinanceService.savedForGoal(goalId, deposits, withdrawals: withdrawals);
+  int savedFor(
+    int goalId, {
+    DateTime? asOf,
+    int? excludingDepositId,
+  }) => FinanceService.savedForGoal(
+    goalId,
+    deposits,
+    withdrawals: withdrawals,
+    asOf: asOf,
+    excludingDepositId: excludingDepositId,
+  );
 
   List<GoalDeposit> depositsFor(int goalId) =>
       deposits.where((d) => d.goalId == goalId).toList();
@@ -629,19 +646,31 @@ class FinanceProvider extends ChangeNotifier {
     return alerts;
   }
 
+  String? takeBudgetWarningError() {
+    final warningError = _budgetWarningError;
+    _budgetWarningError = null;
+    return warningError;
+  }
+
   Future<void> _checkBudgetWarnings() async {
     final now = DateTime.now();
     final month = dateKey(DateTime(now.year, now.month));
     var changed = false;
-    for (final budget in _budgets) {
-      final spent = spentForCategory(budget.categoryId, now);
-      if (spent < (budget.amount * budgetWarnPercent + 99) ~/ 100) continue;
-      if (await _db.hasBudgetWarning(budget.categoryId, month)) continue;
-      await _db.markBudgetWarning(budget.categoryId, month);
-      _newBudgetAlerts.add(budget.categoryId);
-      changed = true;
+    var failed = false;
+    try {
+      for (final budget in _budgets) {
+        final spent = spentForCategory(budget.categoryId, now);
+        if (spent < (budget.amount * budgetWarnPercent + 99) ~/ 100) continue;
+        if (await _db.hasBudgetWarning(budget.categoryId, month)) continue;
+        await _db.markBudgetWarning(budget.categoryId, month);
+        _newBudgetAlerts.add(budget.categoryId);
+        changed = true;
+      }
+    } on DatabaseException {
+      _budgetWarningError = 'Gagal memeriksa peringatan anggaran.';
+      failed = true;
     }
-    if (changed) notifyListeners();
+    if (changed || failed) notifyListeners();
   }
 
   // ---------- Perhitungan ----------
@@ -653,11 +682,17 @@ class FinanceProvider extends ChangeNotifier {
     withdrawals: withdrawals,
   );
 
-  int balanceOf(Account a) => FinanceService.accountBalance(
+  int balanceOf(
+    Account a, {
+    DateTime? asOf,
+    int? excludingDepositId,
+  }) => FinanceService.accountBalance(
     a,
     transactions,
     deposits,
     withdrawals: withdrawals,
+    asOf: asOf,
+    excludingDepositId: excludingDepositId,
   );
 
   int incomeThisMonth() => incomeInMonth(DateTime.now());

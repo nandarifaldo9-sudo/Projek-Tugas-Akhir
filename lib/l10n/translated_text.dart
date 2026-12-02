@@ -5,8 +5,8 @@ import 'app_strings.dart';
 /// Pengganti `Text` bawaan Flutter yang menerjemahkan isinya lewat [tr].
 ///
 /// Pakai dengan: `import 'package:flutter/material.dart' hide Text;` lalu
-/// `import '../l10n/translated_text.dart';`. Semua `Text('...')` yang sudah
-/// ada otomatis ikut berganti bahasa tanpa perubahan lain.
+/// `import '../l10n/translated_text.dart';`. Gunakan `translate: false` untuk
+/// teks yang berasal dari data pengguna.
 class Text extends w.StatelessWidget {
   const Text(
     this.data, {
@@ -24,6 +24,7 @@ class Text extends w.StatelessWidget {
     this.textWidthBasis,
     this.textHeightBehavior,
     this.selectionColor,
+    this.translate = true,
   });
 
   final String data;
@@ -40,13 +41,14 @@ class Text extends w.StatelessWidget {
   final w.TextWidthBasis? textWidthBasis;
   final w.TextHeightBehavior? textHeightBehavior;
   final w.Color? selectionColor;
+  final bool translate;
 
   @override
   w.Widget build(w.BuildContext context) {
     return w.ValueListenableBuilder<int>(
       valueListenable: translationRevision,
       builder: (context, revision, child) => w.Text(
-        tr(data),
+        translate ? tr(data) : data,
         style: style,
         strutStyle: strutStyle,
         textAlign: textAlign,

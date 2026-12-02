@@ -48,7 +48,9 @@ class BalanceCard extends StatelessWidget {
               if (onToggleHidden != null)
                 IconButton(
                   onPressed: onToggleHidden,
-                  tooltip: hidden ? tr('Tampilkan saldo') : tr('Sembunyikan saldo'),
+                  tooltip: hidden
+                      ? tr('Tampilkan saldo')
+                      : tr('Sembunyikan saldo'),
                   visualDensity: VisualDensity.compact,
                   icon: Icon(
                     hidden
@@ -118,6 +120,7 @@ class _AccountChip extends StatelessWidget {
       ),
       child: Text(
         '$name  $balanceText',
+        translate: false,
         style: const TextStyle(color: Colors.white, fontSize: 13),
       ),
     );

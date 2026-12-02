@@ -8,10 +8,16 @@ class FinanceService {
     List<GoalDeposit> deposits, {
     List<GoalWithdrawal> withdrawals = const [],
     DateTime? asOf,
+    int? excludingDepositId,
   }) {
     final cutoff = _dateOnly(asOf ?? DateTime.now());
     final totalDeposits = deposits
-        .where((d) => d.goalId == goalId && !_isAfter(d.date, cutoff))
+        .where(
+          (d) =>
+              d.goalId == goalId &&
+              (excludingDepositId == null || d.id != excludingDepositId) &&
+              !_isAfter(d.date, cutoff),
+        )
         .fold(0, (sum, d) => sum + d.amount);
     final totalWithdrawals = withdrawals
         .where((w) => w.goalId == goalId && !_isAfter(w.date, cutoff))
@@ -26,6 +32,7 @@ class FinanceService {
     List<GoalDeposit> deposits, {
     List<GoalWithdrawal> withdrawals = const [],
     DateTime? asOf,
+    int? excludingDepositId,
   }) {
     final cutoff = _dateOnly(asOf ?? DateTime.now());
     var balance = account.initialBalance;
@@ -39,7 +46,9 @@ class FinanceService {
       }
     }
     for (final d in deposits) {
-      if (d.accountId == account.id && !_isAfter(d.date, cutoff)) {
+      if (d.accountId == account.id &&
+          (excludingDepositId == null || d.id != excludingDepositId) &&
+          !_isAfter(d.date, cutoff)) {
         balance -= d.amount;
       }
     }

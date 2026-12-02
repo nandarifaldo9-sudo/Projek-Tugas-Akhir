@@ -46,6 +46,18 @@ class ExportService {
         ], data.length),
       );
     }
+    for (final withdrawal in f.withdrawals) {
+      data.add(
+        _CsvRow([
+          dateKey(withdrawal.date),
+          'Penarikan target',
+          f.goalName(withdrawal.goalId),
+          f.accountName(withdrawal.accountId),
+          withdrawal.amount.toString(),
+          withdrawal.note,
+        ], data.length),
+      );
+    }
 
     data.sort((a, b) {
       final byDate = b.cells[0].compareTo(a.cells[0]);

@@ -118,6 +118,69 @@ void main() {
   });
 
   test(
+    'recurring rule and due occurrences roll back together on failure',
+    () async {
+      final database = await helper.database;
+      await database.execute('''
+      CREATE TRIGGER reject_recurring_occurrences
+      BEFORE INSERT ON transactions
+      WHEN NEW.recurring_rule_id IS NOT NULL
+      BEGIN
+        SELECT RAISE(ABORT, 'simulated materialization failure');
+      END
+    ''');
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final category = finance.categories.firstWhere(
+        (item) => item.type == TxType.expense,
+      );
+      final account = finance.accounts.first;
+
+      final saveError = await finance.saveRecurringRule(
+        RecurringRule(
+          type: TxType.expense,
+          amount: 125,
+          accountId: account.id!,
+          categoryId: category.id,
+          frequency: RecurrenceFrequency.daily,
+          startDate: today,
+          nextDate: today,
+          dayOfMonth: today.day,
+        ),
+      );
+
+      expect(saveError, 'Gagal menyimpan transaksi berulang.');
+      expect(
+        await database.rawQuery('SELECT id FROM recurring_rules'),
+        isEmpty,
+      );
+      expect(await database.rawQuery('SELECT id FROM transactions'), isEmpty);
+
+      final disabledRule = RecurringRule(
+        type: TxType.expense,
+        amount: 125,
+        accountId: account.id!,
+        categoryId: category.id,
+        frequency: RecurrenceFrequency.daily,
+        startDate: today,
+        nextDate: today,
+        dayOfMonth: today.day,
+        enabled: false,
+      );
+      expect(await finance.saveRecurringRule(disabledRule), isNull);
+      final savedRule = finance.recurringRules.single;
+
+      final toggleError = await finance.toggleRecurringRule(savedRule, true);
+
+      expect(toggleError, 'Gagal mengubah status transaksi berulang.');
+      final persistedRule = await database.query('recurring_rules');
+      expect(persistedRule.single['enabled'], 0);
+      expect(persistedRule.single['next_date'], dateKey(today));
+      expect(await database.rawQuery('SELECT id FROM transactions'), isEmpty);
+    },
+  );
+
+  test(
     'database errors processing recurring transactions are surfaced',
     () async {
       final failingPath = path.join(
@@ -167,6 +230,69 @@ void main() {
     expect(await finance.addTransaction(expense(500)), isNull);
     expect(finance.takeBudgetAlerts(), isEmpty);
     expect(finance.spentForCategory(category.id!, DateTime.now()), 1300);
+  });
+
+  test('budget warning database failures are surfaced without escaping load', () async {
+    final warningPath = path.join(
+      await factory.getDatabasesPath(),
+      'flowly_failing_budget_warning_${DateTime.now().microsecondsSinceEpoch}.db',
+    );
+    final warningDatabase = _FailingBudgetWarningDatabase(
+      factory: factory,
+      databasePath: warningPath,
+    );
+    final warningProvider = FinanceProvider(database: warningDatabase);
+    addTearDown(() async {
+      warningProvider.dispose();
+      await factory.deleteDatabase(warningPath);
+    });
+    await warningProvider.load();
+
+    final category = warningProvider.categories.firstWhere(
+      (item) => item.type == TxType.expense,
+    );
+    final account = warningProvider.accounts.first;
+    expect(
+      await warningProvider.saveBudget(
+        CategoryBudget(categoryId: category.id!, amount: 100),
+      ),
+      isNull,
+    );
+    expect(
+      await warningProvider.addTransaction(
+        AppTransaction(
+          type: TxType.expense,
+          amount: 80,
+          accountId: account.id!,
+          categoryId: category.id,
+          date: DateTime.now(),
+        ),
+      ),
+      isNull,
+    );
+    warningProvider.takeBudgetAlerts();
+    warningDatabase.failOnCheck = true;
+
+    await warningProvider.load();
+
+    expect(warningProvider.loading, isFalse);
+    expect(warningProvider.error, isNull);
+    expect(
+      warningProvider.takeBudgetWarningError(),
+      'Gagal memeriksa peringatan anggaran.',
+    );
+
+    final database = await warningDatabase.database;
+    await database.delete('budget_warnings');
+    warningDatabase.failOnCheck = false;
+    warningDatabase.failOnMark = true;
+
+    await warningProvider.load();
+
+    expect(
+      warningProvider.takeBudgetWarningError(),
+      'Gagal memeriksa peringatan anggaran.',
+    );
   });
 
   test('withdrawals keep history and prevent negative goal savings', () async {
@@ -318,6 +444,215 @@ void main() {
   );
 
   test(
+    'version 2 backup preserves duplicate goal identities and transfer names',
+    () async {
+      expect(
+        await finance.saveAccount(Account(name: 'Dompet → utama')),
+        isNull,
+      );
+      final sourceAccount = finance.accounts.firstWhere(
+        (account) => account.name == 'Dompet → utama',
+      );
+      final destination = finance.accounts.firstWhere(
+        (account) => account.name == 'Bank',
+      );
+      final category = finance.categories.firstWhere(
+        (item) => item.type == TxType.expense,
+      );
+      expect(
+        await finance.saveGoal(Goal(name: 'Dana', targetAmount: 1000)),
+        isNull,
+      );
+      expect(
+        await finance.saveGoal(Goal(name: 'Dana', targetAmount: 2000)),
+        isNull,
+      );
+      final firstGoal = finance.goals.firstWhere(
+        (goal) => goal.targetAmount == 1000,
+      );
+      final secondGoal = finance.goals.firstWhere(
+        (goal) => goal.targetAmount == 2000,
+      );
+      expect(
+        await finance.addDeposit(
+          GoalDeposit(
+            goalId: firstGoal.id!,
+            accountId: sourceAccount.id!,
+            amount: 100,
+            date: DateTime.now(),
+          ),
+        ),
+        isNull,
+      );
+      expect(
+        await finance.addDeposit(
+          GoalDeposit(
+            goalId: secondGoal.id!,
+            accountId: sourceAccount.id!,
+            amount: 200,
+            date: DateTime.now(),
+          ),
+        ),
+        isNull,
+      );
+      expect(
+        await finance.addTransaction(
+          AppTransaction(
+            type: TxType.transfer,
+            amount: 50,
+            accountId: sourceAccount.id!,
+            toAccountId: destination.id,
+            categoryId: null,
+            date: DateTime.now(),
+          ),
+        ),
+        isNull,
+      );
+      final recurring = RecurringRule(
+        type: TxType.expense,
+        amount: 300,
+        accountId: sourceAccount.id!,
+        categoryId: category.id,
+        frequency: RecurrenceFrequency.monthly,
+        startDate: DateTime.now().add(const Duration(days: 1)),
+        nextDate: DateTime.now().add(const Duration(days: 1)),
+        dayOfMonth: DateTime.now().add(const Duration(days: 1)).day,
+        note: 'Tagihan identik',
+      );
+      expect(await finance.saveRecurringRule(recurring), isNull);
+      expect(
+        await finance.saveRecurringRule(
+          RecurringRule(
+            type: recurring.type,
+            amount: recurring.amount,
+            accountId: recurring.accountId,
+            categoryId: recurring.categoryId,
+            frequency: recurring.frequency,
+            startDate: recurring.startDate,
+            nextDate: recurring.nextDate,
+            dayOfMonth: recurring.dayOfMonth,
+            note: recurring.note,
+            enabled: false,
+          ),
+        ),
+        isNull,
+      );
+
+      final csv = BackupService.buildCsv(finance);
+      expect(csv.split('\r\n').first, endsWith(',_flowly_v2'));
+      final targetPath = path.join(
+        await factory.getDatabasesPath(),
+        'flowly_v2_restore_${DateTime.now().microsecondsSinceEpoch}.db',
+      );
+      final target = FinanceProvider(
+        database: DatabaseHelper(factory: factory, databasePath: targetPath),
+      );
+      addTearDown(() async {
+        target.dispose();
+        await factory.deleteDatabase(targetPath);
+      });
+      await target.load();
+
+      final result = await BackupService.importCsv(target, csv);
+
+      expect(result.unresolvedGoalHistory, 0);
+      expect(target.goals.where((goal) => goal.name == 'Dana'), hasLength(2));
+      expect(
+        target.savedFor(
+          target.goals.firstWhere((goal) => goal.targetAmount == 1000).id!,
+        ),
+        100,
+      );
+      expect(
+        target.savedFor(
+          target.goals.firstWhere((goal) => goal.targetAmount == 2000).id!,
+        ),
+        200,
+      );
+      final restoredTransfer = target.transactions.single;
+      expect(restoredTransfer.type, TxType.transfer);
+      expect(target.accountName(restoredTransfer.accountId), 'Dompet → utama');
+      expect(target.accountName(restoredTransfer.toAccountId), 'Bank');
+      expect(target.recurringRules, hasLength(2));
+      expect(target.recurringRules.map((rule) => rule.enabled).toSet(), {
+        false,
+        true,
+      });
+
+      final repeated = await BackupService.importCsv(target, csv);
+      expect(repeated.imported, 0);
+      expect(target.goals.where((goal) => goal.name == 'Dana'), hasLength(2));
+      expect(target.deposits, hasLength(2));
+      expect(target.transactions, hasLength(1));
+      expect(target.recurringRules, hasLength(2));
+    },
+  );
+
+  test(
+    'legacy backup skips histories for duplicate goal names with warning',
+    () async {
+      final today = dateKey(DateTime.now());
+      final targetPath = path.join(
+        await factory.getDatabasesPath(),
+        'flowly_v1_ambiguous_${DateTime.now().microsecondsSinceEpoch}.db',
+      );
+      final target = FinanceProvider(
+        database: DatabaseHelper(factory: factory, databasePath: targetPath),
+      );
+      addTearDown(() async {
+        target.dispose();
+        await factory.deleteDatabase(targetPath);
+      });
+      await target.load();
+
+      final result = await BackupService.importCsv(
+        target,
+        'Tanggal,Jenis,Kategori,Akun,Nominal,Catatan\n'
+        ',_target,Dana,,1000,\n'
+        ',_target,Dana,,2000,\n'
+        '$today,Setoran target,Dana,Tunai,100,Setoran lama\n',
+      );
+
+      expect(result.imported, 2);
+      expect(result.skipped, 1);
+      expect(result.unresolvedGoalHistory, 1);
+      expect(target.goals.where((goal) => goal.name == 'Dana'), hasLength(2));
+      expect(target.deposits, isEmpty);
+    },
+  );
+
+  test(
+    'legacy backup still restores history for a uniquely named goal',
+    () async {
+      final today = dateKey(DateTime.now());
+      final targetPath = path.join(
+        await factory.getDatabasesPath(),
+        'flowly_v1_unique_${DateTime.now().microsecondsSinceEpoch}.db',
+      );
+      final target = FinanceProvider(
+        database: DatabaseHelper(factory: factory, databasePath: targetPath),
+      );
+      addTearDown(() async {
+        target.dispose();
+        await factory.deleteDatabase(targetPath);
+      });
+      await target.load();
+
+      final result = await BackupService.importCsv(
+        target,
+        'Tanggal,Jenis,Kategori,Akun,Nominal,Catatan\n'
+        ',_target,Dana darurat,,1000,\n'
+        '$today,Setoran target,Dana darurat,Tunai,125,Setoran lama\n',
+      );
+
+      expect(result.imported, 2);
+      expect(result.skipped, 0);
+      expect(result.unresolvedGoalHistory, 0);
+      expect(target.savedFor(target.goals.single.id!), 125);
+    },
+  );
+
+  test(
     'backup CSV restores data and repeated import does not duplicate it',
     () async {
       final sourceAccount = Account(name: 'Dompet');
@@ -424,6 +759,32 @@ class _FailingRecurringDatabase extends DatabaseHelper {
   @override
   Future<int> materializeDueRecurring(DateTime throughDate) async {
     throw _TestDatabaseException('test failure');
+  }
+}
+
+class _FailingBudgetWarningDatabase extends DatabaseHelper {
+  _FailingBudgetWarningDatabase({
+    required super.factory,
+    required super.databasePath,
+  });
+
+  bool failOnCheck = false;
+  bool failOnMark = false;
+
+  @override
+  Future<bool> hasBudgetWarning(int categoryId, String month) async {
+    if (failOnCheck) {
+      throw _TestDatabaseException('simulated warning lookup failure');
+    }
+    return super.hasBudgetWarning(categoryId, month);
+  }
+
+  @override
+  Future<void> markBudgetWarning(int categoryId, String month) async {
+    if (failOnMark) {
+      throw _TestDatabaseException('simulated warning write failure');
+    }
+    await super.markBudgetWarning(categoryId, month);
   }
 }
 

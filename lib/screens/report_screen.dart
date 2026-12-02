@@ -83,7 +83,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 child: SummaryCard(
                   label: 'Masuk',
                   amount: f.incomeInMonth(month),
-                  color: AppColors.income,
+                  color: context.incomeText,
                   tint: AppColors.incomeTint,
                   icon: Icons.arrow_downward_rounded,
                 ),
@@ -93,7 +93,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 child: SummaryCard(
                   label: 'Keluar',
                   amount: f.expenseInMonth(month),
-                  color: AppColors.expense,
+                  color: context.expenseText,
                   tint: AppColors.expenseTint,
                   icon: Icons.arrow_upward_rounded,
                 ),
@@ -126,7 +126,7 @@ class _ReportScreenState extends State<ReportScreen> {
                       values: [for (final e in entries) e.value],
                       semanticLabel:
                           '${tr('Pengeluaran per kategori')}. '
-                          '${entries.map((e) => '${tr(f.categoryName(e.key))} ${rupiah(e.value)}').join(', ')}. '
+                          '${entries.map((e) => '${f.categoryName(e.key)} ${rupiah(e.value)}').join(', ')}. '
                           '${tr('Total')} ${rupiah(totalExpense)}.',
                       center: SizedBox(
                         width: 90,
@@ -222,7 +222,12 @@ class _LegendRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(
+              name,
+              translate: false,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           Text(
             rupiah(amount),

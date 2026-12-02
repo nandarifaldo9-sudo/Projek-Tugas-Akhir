@@ -29,10 +29,10 @@ class TransactionTile extends StatelessWidget {
     final isIncome = t.type == TxType.income;
     final isTransfer = t.type == TxType.transfer;
     final color = isIncome
-        ? AppColors.income
+        ? context.incomeText
         : isTransfer
-        ? scheme.primary
-        : AppColors.expense;
+        ? context.tealText
+        : context.expenseText;
     final category = f.categoryName(t.categoryId);
     final sign = isIncome
         ? '+'
@@ -100,6 +100,7 @@ class TransactionTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
+                        translate: false,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w600),
@@ -107,6 +108,7 @@ class TransactionTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         parts.join(' · '),
+                        translate: false,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

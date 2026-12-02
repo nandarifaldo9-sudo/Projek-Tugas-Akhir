@@ -72,6 +72,7 @@ class AccountsScreen extends StatelessWidget {
                 tint: AppColors.tealTint,
               ),
               title: a.name,
+              translateTitle: false,
               subtitle: 'Saldo ${rupiah(f.balanceOf(a))}',
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline, size: 20),
@@ -185,7 +186,7 @@ class _AccountDialogState extends State<_AccountDialog> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 8),
-                Text(_error!, style: const TextStyle(color: AppColors.expense)),
+                Text(_error!, style: TextStyle(color: context.expenseText)),
               ],
             ],
           ),

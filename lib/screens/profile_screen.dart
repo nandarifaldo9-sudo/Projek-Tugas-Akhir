@@ -103,11 +103,15 @@ class ProfileScreen extends StatelessWidget {
       final bytes = await picked.readAsBytes();
       final result = await BackupService.importCsv(finance, utf8.decode(bytes));
       if (!context.mounted) return;
+      final warning = result.unresolvedGoalHistory == 0
+          ? ''
+          : '\n${result.unresolvedGoalHistory} riwayat target dilewati karena '
+                'backup lama tidak menyimpan identitas target.';
       messenger.showSnackBar(
         SnackBar(
           content: Text(
             'Impor selesai: ${result.imported} ditambahkan, '
-            '${result.skipped} dilewati.',
+            '${result.skipped} dilewati.$warning',
           ),
         ),
       );

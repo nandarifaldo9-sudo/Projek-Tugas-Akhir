@@ -42,6 +42,8 @@ class ListCard extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.titleColor,
+    this.translateTitle = true,
+    this.translateSubtitle = true,
   });
 
   final Widget leading;
@@ -50,6 +52,8 @@ class ListCard extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final Color? titleColor;
+  final bool translateTitle;
+  final bool translateSubtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +83,7 @@ class ListCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
+                        translate: translateTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -90,6 +95,7 @@ class ListCard extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           subtitle!,
+                          translate: translateSubtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

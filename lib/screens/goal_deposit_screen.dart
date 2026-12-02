@@ -68,13 +68,17 @@ class _GoalDepositScreenState extends State<GoalDepositScreen> {
       final amount = parseNominal(_amountCtrl.text);
       final account = provider.accounts.firstWhere((a) => a.id == _accountId);
       final existing = widget.existing;
-      final accountBalance =
-          provider.balanceOf(account) +
-          (existing?.accountId == account.id ? existing!.amount : 0);
-      final remaining =
-          widget.goal.targetAmount -
-          provider.savedFor(widget.goal.id!) +
-          (existing?.amount ?? 0);
+      final accountBalance = provider.balanceOf(
+        account,
+        asOf: _date,
+        excludingDepositId: existing?.id,
+      );
+      final saved = provider.savedFor(
+        widget.goal.id!,
+        asOf: _date,
+        excludingDepositId: existing?.id,
+      );
+      final remaining = widget.goal.targetAmount - saved;
       final warnings = <String>[
         if (amount > accountBalance)
           'Setoran ini akan membuat saldo ${account.name} menjadi negatif.',
@@ -140,7 +144,10 @@ class _GoalDepositScreenState extends State<GoalDepositScreen> {
                 for (final a in f.accounts)
                   DropdownMenuItem(
                     value: a.id,
-                    child: Text('${a.name} · ${rupiah(f.balanceOf(a))}'),
+                    child: Text(
+                      '${a.name} · ${rupiah(f.balanceOf(a))}',
+                      translate: false,
+                    ),
                   ),
               ],
               onChanged: (v) => setState(() => _accountId = v),

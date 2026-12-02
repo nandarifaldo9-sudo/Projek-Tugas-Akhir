@@ -11,9 +11,8 @@ void notifyTranslationChanged() {
 ///
 /// Teks sumber di seluruh aplikasi tetap berbahasa Indonesia. Saat bahasa
 /// Inggris aktif ([Intl.defaultLocale] == 'en_US'), [tr] mencari terjemahan
-/// persis di [_en], lalu di aturan pola [_rules] untuk teks yang memuat angka
-/// atau nama. Teks yang tidak dikenali dikembalikan apa adanya, jadi layar
-/// yang belum diterjemahkan tidak pernah error.
+/// persis di [_en], lalu di aturan pola [_rules] untuk teks dinamis. Nilai
+/// yang disisipkan ke teks tersebut dipertahankan apa adanya.
 ///
 /// Cara menambah terjemahan: tambahkan satu baris `'teks Indonesia': 'English'`
 /// pada [_en]. Untuk teks dinamis (mengandung `$variabel`), tambahkan aturan
@@ -51,8 +50,6 @@ String _translate(String id) {
   return id;
 }
 
-String _t(String? text) => _translate(text ?? '');
-
 String _plural(String count, String one, String many) =>
     int.tryParse(count) == 1 ? '$count $one' : '$count $many';
 
@@ -68,15 +65,15 @@ const _rp = r'(?:[-−])?Rp.+?';
 final List<_Rule> _rules = [
   _Rule(
     RegExp(r'^Akun "(.+)" akan dihapus\.$'),
-    (m) => 'Account "${_t(m[1])}" will be deleted.',
+    (m) => 'Account "${m[1]}" will be deleted.',
   ),
   _Rule(
     RegExp(r'^Kategori "(.+)" akan dihapus\.$'),
-    (m) => 'Category "${_t(m[1])}" will be deleted.',
+    (m) => 'Category "${m[1]}" will be deleted.',
   ),
   _Rule(
     RegExp(r'^Anggaran kategori (.+) akan dihapus\.$'),
-    (m) => 'The budget for category ${_t(m[1])} will be deleted.',
+    (m) => 'The budget for category ${m[1]} will be deleted.',
   ),
   _Rule(
     RegExp(
@@ -88,7 +85,9 @@ final List<_Rule> _rules = [
         'Deposited funds will be returned to the respective account balances.',
   ),
   _Rule(
-    RegExp(r'^Setoran sebesar (.+) akan dihapus dan saldo akun akan dikembalikan\.$'),
+    RegExp(
+      r'^Setoran sebesar (.+) akan dihapus dan saldo akun akan dikembalikan\.$',
+    ),
     (m) =>
         'The deposit of ${m[1]} will be deleted and the account balance '
         'restored.',
@@ -107,7 +106,7 @@ final List<_Rule> _rules = [
       r'Tetap lanjutkan\?$',
     ),
     (m) =>
-        'Transferring ${m[1]} will make the balance of ${_t(m[2])} negative. '
+        'Transferring ${m[1]} will make the balance of ${m[2]} negative. '
         'Continue anyway?',
   ),
   _Rule(
@@ -116,12 +115,12 @@ final List<_Rule> _rules = [
       r'Tetap lanjutkan\?$',
     ),
     (m) =>
-        'Spending ${m[1]} will make the balance of ${_t(m[2])} negative. '
+        'Spending ${m[1]} will make the balance of ${m[2]} negative. '
         'Continue anyway?',
   ),
   _Rule(
     RegExp(r'^Setoran ini akan membuat saldo (.+) menjadi negatif\.$'),
-    (m) => 'This deposit will make the balance of ${_t(m[1])} negative.',
+    (m) => 'This deposit will make the balance of ${m[1]} negative.',
   ),
   _Rule(
     RegExp(r'^Setoran ini akan melebihi sisa target sebesar (.+)$'),
@@ -136,25 +135,22 @@ final List<_Rule> _rules = [
     (m) => 'Spent this month ${m[1]}',
   ),
   _Rule(RegExp('^dari ($_rp)\$'), (m) => 'of ${m[1]}'),
-  _Rule(
-    RegExp('^($_rp) dari ($_rp)\$'),
-    (m) => '${m[1]} of ${m[2]}',
-  ),
+  _Rule(RegExp('^($_rp) dari ($_rp)\$'), (m) => '${m[1]} of ${m[2]}'),
   _Rule(RegExp(r'^Target (\d.+)$'), (m) => 'Target date ${m[1]}'),
   _Rule(
     RegExp(r'^(\d+) transaksi · Data di perangkat$'),
     (m) =>
         '${_plural(m[1]!, 'transaction', 'transactions')} · Data on this device',
   ),
-  _Rule(
-    RegExp(r'^(\d+) akun$'),
-    (m) => _plural(m[1]!, 'account', 'accounts'),
-  ),
+  _Rule(RegExp(r'^(\d+) akun$'), (m) => _plural(m[1]!, 'account', 'accounts')),
   _Rule(
     RegExp(r'^(\d+) kategori$'),
     (m) => _plural(m[1]!, 'category', 'categories'),
   ),
-  _Rule(RegExp(r'^Gagal mengekspor: (.+)$'), (m) => 'Failed to export: ${m[1]}'),
+  _Rule(
+    RegExp(r'^Gagal mengekspor: (.+)$'),
+    (m) => 'Failed to export: ${m[1]}',
+  ),
   _Rule(
     RegExp(r'^Gagal membuat backup: (.+)$'),
     (m) => 'Failed to create the backup: ${m[1]}',
@@ -169,25 +165,37 @@ final List<_Rule> _rules = [
   ),
   _Rule(
     RegExp(r'^Autentikasi gagal: (.+)$'),
-    (m) => 'Authentication failed: ${_t(m[1])}',
+    (m) => 'Authentication failed: ${m[1]}',
   ),
   _Rule(
     RegExp(r'^Format CSV tidak valid: (.+)$'),
-    (m) => 'Invalid CSV format: ${_t(m[1])}',
+    (m) => 'Invalid CSV format: ${m[1]}',
   ),
   _Rule(
-    RegExp(r'^Impor selesai: (\d+) ditambahkan, (\d+) dilewati\.$'),
-    (m) => 'Import complete: ${m[1]} added, ${m[2]} skipped.',
+    RegExp(
+      r'^Impor selesai: (\d+) ditambahkan, (\d+) dilewati\.'
+      r'(?:\n(\d+) riwayat target dilewati karena backup lama tidak '
+      r'menyimpan identitas target\.)?$',
+    ),
+    (m) {
+      final summary = 'Import complete: ${m[1]} added, ${m[2]} skipped.';
+      if (m[3] == null) return summary;
+      final warning = _plural(
+        m[3]!,
+        'legacy goal-history row was skipped because the backup does not '
+            'identify its goal.',
+        'legacy goal-history rows were skipped because the backup does not '
+            'identify their goals.',
+      );
+      return '$summary\n$warning';
+    },
   ),
   _Rule(RegExp(r'^(.+) · Mingguan$'), (m) => '${m[1]} · Weekly'),
   _Rule(RegExp(r'^(.+) · Bulanan$'), (m) => '${m[1]} · Monthly'),
-  _Rule(
-    RegExp(r'^Berikutnya (.+?) · (.+)$'),
-    (m) => 'Next ${m[1]} · ${_t(m[2])}',
-  ),
+  _Rule(RegExp(r'^Berikutnya (.+?) · (.+)$'), (m) => 'Next ${m[1]} · ${m[2]}'),
   _Rule(
     RegExp(r'^(.+) · (Masuk|Keluar)$'),
-    (m) => '${_t(m[1])} · ${m[2] == 'Masuk' ? 'Income' : 'Expense'}',
+    (m) => '${m[1]} · ${m[2] == 'Masuk' ? 'Income' : 'Expense'}',
   ),
   _Rule(
     RegExp(r'^Backup: (\d+) hari lalu$'),
@@ -199,7 +207,7 @@ final List<_Rule> _rules = [
     RegExp(r'^Pengeluaran mencapai (\d+)% anggaran: (.+)$'),
     (m) =>
         'Spending reached ${m[1]}% of the budget: '
-        '${m[2]!.split(', ').map(_t).join(', ')}',
+        '${m[2]}',
   ),
   _Rule(
     RegExp(
@@ -216,17 +224,11 @@ final List<_Rule> _rules = [
         'There must be at least one '
         '${m[1] == 'pemasukan' ? 'income' : 'expense'} category.',
   ),
-  _Rule(
-    RegExp(r'^Batang tertinggi: (.+)$'),
-    (m) => 'Tallest bar: ${m[1]}',
-  ),
+  _Rule(RegExp(r'^Batang tertinggi: (.+)$'), (m) => 'Tallest bar: ${m[1]}'),
   // Aturan umum (harus paling akhir): "Nama  Rp 1.000", "A → B", "A · B".
-  _Rule(
-    RegExp(r'^(.+?)  ((?:[-−])?Rp.+)$'),
-    (m) => '${_t(m[1])}  ${m[2]}',
-  ),
-  _Rule(RegExp(r'^(.+) → (.+)$'), (m) => '${_t(m[1])} → ${_t(m[2])}'),
-  _Rule(RegExp(r'^(.+?) · (.+)$'), (m) => '${_t(m[1])} · ${_t(m[2])}'),
+  _Rule(RegExp(r'^(.+?)  ((?:[-−])?Rp.+)$'), (m) => '${m[1]}  ${m[2]}'),
+  _Rule(RegExp(r'^(.+) → (.+)$'), (m) => '${m[1]} → ${m[2]}'),
+  _Rule(RegExp(r'^(.+?) · (.+)$'), (m) => '${m[1]} · ${m[2]}'),
 ];
 
 const Map<String, String> _en = {
@@ -263,6 +265,8 @@ const Map<String, String> _en = {
   'URUNGKAN': 'UNDO',
   'Perubahan berhasil dipulihkan.': 'The change was restored.',
   'Nominal harus lebih dari 0': 'Amount must be greater than 0',
+  'Nominal maksimal 12 digit': 'Amount can contain at most 12 digits',
+  'Gagal memeriksa peringatan anggaran.': 'Failed to check budget alerts.',
 
   // ── Navigasi & sapaan
   'Beranda': 'Home',
@@ -319,8 +323,7 @@ const Map<String, String> _en = {
   'Buka Flowly': 'Open Flowly',
   'Matikan kunci aplikasi': 'Turn off app lock',
   'Pengaturan kunci gagal disimpan.': 'Failed to save the lock setting.',
-  'Atur PIN, pola, atau sandi layar di pengaturan perangkat, lalu coba lagi.':
-      'Set up a PIN, pattern, or password in your device settings, then try again.',
+  'Atur PIN, pola, atau sandi layar di pengaturan perangkat, lalu coba lagi.': 'Set up a PIN, pattern, or password in your device settings, then try again.',
   'Verifikasi dibatalkan. Coba lagi untuk membuka Flowly.':
       'Verification cancelled. Try again to open Flowly.',
 
@@ -360,8 +363,7 @@ const Map<String, String> _en = {
   'Contoh: E-wallet': 'Example: E-wallet',
   'Nama akun wajib diisi': 'Account name is required',
   'Saldo awal (opsional)': 'Starting balance (optional)',
-  'Saldo otomatis dihitung dari saldo awal, pemasukan, pengeluaran, transfer, dan dana target.':
-      'Balance is calculated from the starting amount, income, expenses, transfers, and goal funds.',
+  'Saldo otomatis dihitung dari saldo awal, pemasukan, pengeluaran, transfer, dan dana target.': 'Balance is calculated from the starting amount, income, expenses, transfers, and goal funds.',
 
   // ── Kategori
   'Kelola Kategori': 'Manage Categories',
@@ -441,8 +443,7 @@ const Map<String, String> _en = {
   'Hapus jadwal berulang?': 'Delete recurring schedule?',
   'Transaksi yang sudah dibuat tetap tersimpan.':
       'Transactions already created are kept.',
-  'Belum ada jadwal. Transaksi dibuat saat aplikasi dibuka setelah tanggal jatuh tempo.':
-      'No schedules yet. Transactions are created when you open the app after the due date.',
+  'Belum ada jadwal. Transaksi dibuat saat aplikasi dibuka setelah tanggal jatuh tempo.': 'No schedules yet. Transactions are created when you open the app after the due date.',
   'Mulai berikutnya': 'Next occurrence',
   'Simpan jadwal': 'Save schedule',
 
@@ -480,8 +481,7 @@ const Map<String, String> _en = {
   'Ekspor transaksi ke CSV': 'Export transactions to CSV',
   'Belum ada data untuk diekspor.': 'There is no data to export yet.',
   'Tentang Flowly': 'About Flowly',
-  'Flowly adalah aplikasi keuangan pribadi untuk mencatat pemasukan dan pengeluaran, memantau anggaran, serta mengelola target tabungan. Data tersimpan secara lokal di perangkat dan dapat dicadangkan dalam format CSV.':
-      'Flowly is a personal finance app for tracking income and expenses, monitoring budgets, and managing savings goals. Data is stored locally on your device and can be backed up as a CSV file.',
+  'Flowly adalah aplikasi keuangan pribadi untuk mencatat pemasukan dan pengeluaran, memantau anggaran, serta mengelola target tabungan. Data tersimpan secara lokal di perangkat dan dapat dicadangkan dalam format CSV.': 'Flowly is a personal finance app for tracking income and expenses, monitoring budgets, and managing savings goals. Data is stored locally on your device and can be backed up as a CSV file.',
   'Pencatat keuangan offline. Data tersimpan di perangkat.':
       'Offline finance tracker. Data is stored on your device.',
   'Format CSV Flowly tidak dikenali.': 'Unrecognized Flowly CSV format.',
@@ -517,14 +517,12 @@ const Map<String, String> _en = {
   'Hapus semua data': 'Delete all data',
   'Hapus semua data?': 'Delete all data?',
   'Hapus seluruh data aplikasi': 'Delete all app data',
-  'Semua transaksi, akun, kategori, target, anggaran, dan transaksi berulang akan dihapus permanen dan tidak bisa dikembalikan.':
-      'All transactions, accounts, categories, goals, budgets, and recurring transactions will be permanently deleted and cannot be restored.',
+  'Semua transaksi, akun, kategori, target, anggaran, dan transaksi berulang akan dihapus permanen dan tidak bisa dikembalikan.': 'All transactions, accounts, categories, goals, budgets, and recurring transactions will be permanently deleted and cannot be restored.',
   'Semua data sudah dihapus.': 'All data has been deleted.',
   'Konfirmasi terakhir': 'Final confirmation',
   'HAPUS': 'DELETE',
   'Ketik HAPUS': 'Type DELETE',
-  'Ketik HAPUS untuk menghapus semua data.':
-      'Type DELETE to delete all data.',
+  'Ketik HAPUS untuk menghapus semua data.': 'Type DELETE to delete all data.',
   'Hapus permanen': 'Delete permanently',
 
   // ── Data bawaan
@@ -539,10 +537,12 @@ const Map<String, String> _en = {
   'Gaji': 'Salary',
 
   // ── Pesan dari provider
-  'Gagal memproses transaksi berulang.': 'Failed to process recurring transactions.',
+  'Gagal memproses transaksi berulang.':
+      'Failed to process recurring transactions.',
   'Nominal harus lebih dari 0.': 'Amount must be greater than 0.',
   'Akun asal tidak ditemukan.': 'Source account not found.',
-  'Pilih akun tujuan transfer.': 'Choose a destination account for the transfer.',
+  'Pilih akun tujuan transfer.':
+      'Choose a destination account for the transfer.',
   'Akun asal dan tujuan harus berbeda.':
       'Source and destination accounts must differ.',
   'Transfer tidak menggunakan kategori.': 'Transfers do not use a category.',
@@ -562,8 +562,7 @@ const Map<String, String> _en = {
       "The account can't be restored because its name is already in use.",
   'Gagal memulihkan akun.': 'Failed to restore the account.',
   'Minimal harus ada satu akun.': 'There must be at least one account.',
-  'Akun ini sudah dipakai transaksi, target, atau jadwal berulang, jadi tidak bisa dihapus.':
-      "This account is used by transactions, goals, or recurring schedules, so it can't be deleted.",
+  'Akun ini sudah dipakai transaksi, target, atau jadwal berulang, jadi tidak bisa dihapus.': "This account is used by transactions, goals, or recurring schedules, so it can't be deleted.",
   'Gagal menghapus akun.': 'Failed to delete the account.',
   'Nama kategori wajib diisi.': 'Category name is required.',
   'Kategori tidak ditemukan.': 'Category not found.',
@@ -572,8 +571,7 @@ const Map<String, String> _en = {
   'Kategori tidak dapat dipulihkan karena namanya sudah dipakai.':
       "The category can't be restored because its name is already in use.",
   'Gagal memulihkan kategori.': 'Failed to restore the category.',
-  'Kategori ini sudah dipakai transaksi, anggaran, atau jadwal berulang, jadi tidak bisa dihapus.':
-      "This category is used by transactions, budgets, or recurring schedules, so it can't be deleted.",
+  'Kategori ini sudah dipakai transaksi, anggaran, atau jadwal berulang, jadi tidak bisa dihapus.': "This category is used by transactions, budgets, or recurring schedules, so it can't be deleted.",
   'Gagal menghapus kategori.': 'Failed to delete the category.',
   'Nama target wajib diisi.': 'Goal name is required.',
   'Nominal target harus lebih dari 0.': 'Goal amount must be greater than 0.',
@@ -604,8 +602,7 @@ const Map<String, String> _en = {
   'Gagal menghapus penarikan.': 'Failed to delete the withdrawal.',
   'Nominal anggaran harus lebih dari 0.':
       'Budget amount must be greater than 0.',
-  'Pilih kategori pengeluaran yang valid.':
-      'Choose a valid expense category.',
+  'Pilih kategori pengeluaran yang valid.': 'Choose a valid expense category.',
   'Gagal menyimpan anggaran.': 'Failed to save the budget.',
   'Gagal menghapus anggaran.': 'Failed to delete the budget.',
   'Gagal menghapus data.': 'Failed to delete the data.',

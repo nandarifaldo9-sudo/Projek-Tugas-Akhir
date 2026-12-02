@@ -69,6 +69,7 @@ class _GoalFormScreenState extends State<GoalFormScreen> {
           name: _nameCtrl.text.trim(),
           targetAmount: parseNominal(_amountCtrl.text),
           targetDate: _targetDate,
+          backupKey: widget.existing?.backupKey,
         ),
       );
     } finally {

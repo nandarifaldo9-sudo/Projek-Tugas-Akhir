@@ -19,13 +19,34 @@ void main() {
   test('bahasa Inggris menerjemahkan teks tetap dan teks dinamis', () {
     Intl.defaultLocale = 'en_US';
     expect(tr('Kelola akun'), 'Manage accounts');
+    expect(
+      tr('Nominal maksimal 12 digit'),
+      'Amount can contain at most 12 digits',
+    );
+    expect(
+      tr('Gagal memeriksa peringatan anggaran.'),
+      'Failed to check budget alerts.',
+    );
     expect(tr('1 akun'), '1 account');
     expect(tr('3 akun'), '3 accounts');
-    expect(tr('Akun "Tunai" akan dihapus.'), 'Account "Cash" will be deleted.');
+    expect(
+      tr('Akun "Tunai" akan dihapus.'),
+      'Account "Tunai" will be deleted.',
+    );
     expect(tr('Sisa Rp 5,000'), 'Rp 5,000 left');
     expect(
       tr('Pengeluaran mencapai 80% anggaran: Makanan, Hiburan'),
-      'Spending reached 80% of the budget: Food, Entertainment',
+      'Spending reached 80% of the budget: Makanan, Hiburan',
+    );
+    expect(
+      tr(
+        'Impor selesai: 2 ditambahkan, 1 dilewati.\n'
+        '1 riwayat target dilewati karena backup lama tidak menyimpan '
+        'identitas target.',
+      ),
+      'Import complete: 2 added, 1 skipped.\n'
+      '1 legacy goal-history row was skipped because the backup does not '
+      'identify its goal.',
     );
     expect(
       tr('Teks yang belum diterjemahkan'),
@@ -40,6 +61,24 @@ void main() {
     );
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Beranda'), findsNothing);
+  });
+
+  testWidgets('user-provided text can bypass automatic translation', (
+    tester,
+  ) async {
+    Intl.defaultLocale = 'en_US';
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [Text('Makanan'), Text('Makanan', translate: false)],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Makanan'), findsOneWidget);
   });
 
   testWidgets('teks terjemahan ikut berubah saat halaman lain terbuka', (

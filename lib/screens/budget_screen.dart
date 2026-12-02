@@ -135,6 +135,7 @@ class _BudgetEditorDialogState extends State<_BudgetEditorDialog> {
         child: AmountFormField(
           controller: _controller,
           label: widget.category.name,
+          translateLabel: false,
         ),
       ),
       actions: [
@@ -176,11 +177,11 @@ class _BudgetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final ratio = limit == 0 ? 0.0 : spent / limit;
-    final color = ratio >= 1
-        ? AppColors.expense
+    final statusColor = ratio >= 1
+        ? context.expenseText
         : ratio >= warnPercent / 100
-        ? const Color(0xFFE6A23C)
-        : AppColors.teal;
+        ? context.warningText
+        : context.tealText;
     final status = limit == 0
         ? 'Belum diatur'
         : ratio > 1
@@ -202,6 +203,7 @@ class _BudgetCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     category.name,
+                    translate: false,
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -237,14 +239,14 @@ class _BudgetCard extends StatelessWidget {
                   value: ratio.clamp(0, 1).toDouble(),
                   minHeight: 8,
                   backgroundColor: scheme.outlineVariant,
-                  color: color,
+                  color: statusColor,
                 ),
               ),
             ],
             const SizedBox(height: 8),
             Text(
               status,
-              style: TextStyle(color: color, fontWeight: FontWeight.w600),
+              style: TextStyle(color: statusColor, fontWeight: FontWeight.w600),
             ),
           ],
         ),

@@ -120,6 +120,14 @@ void main() {
             )
           ''');
             await db.execute('''
+            CREATE TABLE goals (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              name TEXT NOT NULL,
+              target_amount INTEGER NOT NULL CHECK (target_amount > 0),
+              target_date TEXT
+            )
+          ''');
+            await db.execute('''
             CREATE TABLE transactions (
               id INTEGER PRIMARY KEY,
               type TEXT NOT NULL,
@@ -209,4 +217,96 @@ void main() {
       );
     },
   );
+
+  test('version 5 backfills goal backup keys without changing goal history', () async {
+    final versionFour = await factory.openDatabase(
+      databasePath,
+      options: OpenDatabaseOptions(
+        version: 4,
+        onConfigure: (db) async {
+          await db.execute('PRAGMA foreign_keys = ON');
+        },
+        onCreate: (db, version) async {
+          await db.execute('''
+            CREATE TABLE accounts (
+              id INTEGER PRIMARY KEY,
+              name TEXT NOT NULL
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE goals (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              name TEXT NOT NULL,
+              target_amount INTEGER NOT NULL,
+              target_date TEXT
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE deposits (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              goal_id INTEGER NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+              account_id INTEGER NOT NULL REFERENCES accounts(id),
+              amount INTEGER NOT NULL,
+              date TEXT NOT NULL,
+              note TEXT NOT NULL DEFAULT ''
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE goal_withdrawals (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              goal_id INTEGER NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+              account_id INTEGER NOT NULL REFERENCES accounts(id),
+              amount INTEGER NOT NULL,
+              date TEXT NOT NULL,
+              note TEXT NOT NULL DEFAULT ''
+            )
+          ''');
+          await db.insert('accounts', {'id': 3, 'name': 'Tunai'});
+          await db.insert('goals', {
+            'id': 7,
+            'name': 'Dana darurat',
+            'target_amount': 5000,
+            'target_date': '2027-01-01',
+          });
+          await db.insert('deposits', {
+            'id': 11,
+            'goal_id': 7,
+            'account_id': 3,
+            'amount': 250,
+            'date': '2026-12-01',
+            'note': 'Riwayat lama',
+          });
+          await db.insert('goal_withdrawals', {
+            'id': 13,
+            'goal_id': 7,
+            'account_id': 3,
+            'amount': 50,
+            'date': '2026-12-02',
+            'note': 'Penarikan lama',
+          });
+        },
+      ),
+    );
+    await versionFour.close();
+
+    final helper = DatabaseHelper(factory: factory, databasePath: databasePath);
+    final goals = await helper.getGoals();
+    final deposits = await helper.getDeposits();
+    final withdrawals = await helper.getWithdrawals();
+
+    expect(goals, hasLength(1));
+    expect(goals.single.id, 7);
+    expect(goals.single.name, 'Dana darurat');
+    expect(goals.single.targetAmount, 5000);
+    expect(goals.single.backupKey, isNotNull);
+    expect(goals.single.backupKey, hasLength(32));
+    expect(deposits, hasLength(1));
+    expect(deposits.single.id, 11);
+    expect(deposits.single.goalId, 7);
+    expect(deposits.single.amount, 250);
+    expect(withdrawals, hasLength(1));
+    expect(withdrawals.single.id, 13);
+    expect(withdrawals.single.goalId, 7);
+    expect(withdrawals.single.amount, 50);
+  });
 }

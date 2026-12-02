@@ -78,6 +78,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final finance = context.watch<FinanceProvider>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final warningError = finance.takeBudgetWarningError();
+      if (warningError != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(warningError)),
+        );
+      }
       final alerts = finance.takeBudgetAlerts();
       if (alerts.isEmpty) return;
       final names = alerts.map(finance.categoryName).join(', ');

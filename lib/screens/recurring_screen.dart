@@ -102,6 +102,7 @@ class RecurringScreen extends StatelessWidget {
                                   rule.note.isEmpty
                                       ? finance.categoryName(rule.categoryId)
                                       : rule.note,
+                                  translate: false,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -152,6 +153,7 @@ class RecurringScreen extends StatelessWidget {
                           Text(
                             'Berikutnya ${tanggal(rule.nextDate)} · '
                             '${finance.accountName(rule.accountId)}',
+                            translate: false,
                             style: TextStyle(
                               color: scheme.onSurfaceVariant,
                               fontSize: 13,
@@ -290,7 +292,7 @@ class _RecurringRuleFormScreenState extends State<RecurringRuleFormScreen> {
                 for (final account in finance.accounts)
                   DropdownMenuItem(
                     value: account.id,
-                    child: Text(account.name),
+                    child: Text(account.name, translate: false),
                   ),
               ],
               onChanged: (value) => setState(() => _accountId = value),
@@ -305,7 +307,7 @@ class _RecurringRuleFormScreenState extends State<RecurringRuleFormScreen> {
                 for (final category in categories)
                   DropdownMenuItem(
                     value: category.id,
-                    child: Text(category.name),
+                    child: Text(category.name, translate: false),
                   ),
               ],
               onChanged: (value) => setState(() => _categoryId = value),

@@ -94,7 +94,7 @@ class HomeScreen extends StatelessWidget {
                 child: SummaryCard(
                   label: 'Masuk bulan ini',
                   amount: f.incomeThisMonth(),
-                  color: AppColors.income,
+                  color: context.incomeText,
                   tint: AppColors.incomeTint,
                   icon: Icons.arrow_downward_rounded,
                 ),
@@ -104,7 +104,7 @@ class HomeScreen extends StatelessWidget {
                 child: SummaryCard(
                   label: 'Keluar bulan ini',
                   amount: f.expenseThisMonth(),
-                  color: AppColors.expense,
+                  color: context.expenseText,
                   tint: AppColors.expenseTint,
                   icon: Icons.arrow_upward_rounded,
                 ),

@@ -5,9 +5,10 @@ import '../l10n/app_strings.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 
-class _NominalInputFormatter extends TextInputFormatter {
-  static final _nonDigits = RegExp(r'\D');
+const _maxNominalDigits = 12;
+final _nonDigits = RegExp(r'\D');
 
+class _NominalInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
@@ -16,8 +17,7 @@ class _NominalInputFormatter extends TextInputFormatter {
     if (!newValue.composing.isCollapsed) return newValue;
 
     final digits = newValue.text.replaceAll(_nonDigits, '');
-    final limitedDigits = digits.length > 12 ? digits.substring(0, 12) : digits;
-    final formatted = formatNominalInput(limitedDigits);
+    final formatted = formatNominalInput(digits);
     final selection = newValue.selection;
     if (!selection.isValid) {
       return TextEditingValue(
@@ -70,11 +70,13 @@ class AmountFormField extends StatelessWidget {
     required this.controller,
     required this.label,
     this.allowEmpty = false,
+    this.translateLabel = true,
   });
 
   final TextEditingController controller;
   final String label;
   final bool allowEmpty;
+  final bool translateLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -82,9 +84,17 @@ class AmountFormField extends StatelessWidget {
       controller: controller,
       keyboardType: TextInputType.number,
       inputFormatters: [_NominalInputFormatter()],
-      decoration: appInput(label, prefixText: 'Rp '),
+      decoration: appInput(
+        label,
+        prefixText: 'Rp ',
+        translateLabel: translateLabel,
+      ),
       validator: (value) {
         if (allowEmpty && (value == null || value.isEmpty)) return null;
+        if ((value ?? '').replaceAll(_nonDigits, '').length >
+            _maxNominalDigits) {
+          return tr('Nominal maksimal 12 digit');
+        }
         final amount = tryParseNominal(value);
         if (amount == null || (!allowEmpty && amount <= 0)) {
           return tr('Nominal harus lebih dari 0');
