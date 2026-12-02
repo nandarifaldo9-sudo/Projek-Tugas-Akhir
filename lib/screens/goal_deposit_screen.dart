@@ -37,7 +37,7 @@ class _GoalDepositScreenState extends State<GoalDepositScreen> {
     if (existing != null) {
       _accountId = existing.accountId;
       _date = existing.date;
-      _amountCtrl.text = existing.amount.toString();
+      _amountCtrl.text = formatNominal(existing.amount);
       _noteCtrl.text = existing.note;
     } else if (accounts.isNotEmpty) {
       _accountId = accounts.first.id;
@@ -53,7 +53,7 @@ class _GoalDepositScreenState extends State<GoalDepositScreen> {
 
   Future<void> _pickDate() async {
     final picked = await pilihTanggal(context, _date);
-    if (picked != null) setState(() => _date = picked);
+    if (picked != null && mounted) setState(() => _date = picked);
   }
 
   Future<void> _save() async {
@@ -65,7 +65,7 @@ class _GoalDepositScreenState extends State<GoalDepositScreen> {
     setState(() => _saving = true);
     String? error;
     try {
-      final amount = int.parse(_amountCtrl.text);
+      final amount = parseNominal(_amountCtrl.text);
       final account = provider.accounts.firstWhere((a) => a.id == _accountId);
       final existing = widget.existing;
       final accountBalance =

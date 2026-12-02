@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:projek_tugas_akhir/models/models.dart';
 import 'package:projek_tugas_akhir/providers/finance_provider.dart';
 import 'package:projek_tugas_akhir/screens/add_transaction_screen.dart';
+import 'package:projek_tugas_akhir/screens/budget_screen.dart';
 import 'package:projek_tugas_akhir/screens/goal_deposit_screen.dart';
 import 'package:projek_tugas_akhir/screens/goal_form_screen.dart';
 import 'package:provider/provider.dart';
@@ -42,6 +43,28 @@ void main() {
       expect(find.text('Transaksi dihapus.'), findsNothing);
     },
   );
+
+  testWidgets('budget dialog keeps its controller through the closing route', (
+    tester,
+  ) async {
+    final provider = _SlowFinanceProvider();
+    addTearDown(provider.dispose);
+
+    await tester.pumpWidget(_app(provider, const BudgetScreen()));
+    await _openForm(tester);
+    await tester.tap(find.byTooltip('Atur anggaran'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextFormField>(find.byType(TextFormField)).controller!.text,
+      isEmpty,
+    );
+    await tester.enterText(find.byType(TextFormField), '50000');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(provider.budgetCalls, 1);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('deleting a transaction offers undo after the route closes', (
     tester,
@@ -151,6 +174,7 @@ class _SlowFinanceProvider extends FinanceProvider {
   final goalResult = Completer<String?>();
   final depositResult = Completer<String?>();
   int transactionCalls = 0;
+  int budgetCalls = 0;
   int goalCalls = 0;
   int depositCalls = 0;
 
@@ -158,6 +182,9 @@ class _SlowFinanceProvider extends FinanceProvider {
   List<Account> get accounts => const [
     Account(id: 1, name: 'Tunai', initialBalance: 1000),
   ];
+
+  @override
+  Account? get defaultAccount => accounts.firstOrNull;
 
   @override
   List<Category> get categories => const [
@@ -176,6 +203,12 @@ class _SlowFinanceProvider extends FinanceProvider {
   Future<String?> addTransaction(AppTransaction transaction) {
     transactionCalls++;
     return transactionResult.future;
+  }
+
+  @override
+  Future<String?> saveBudget(CategoryBudget budget) async {
+    budgetCalls++;
+    return null;
   }
 
   @override

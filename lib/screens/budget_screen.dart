@@ -19,43 +19,16 @@ class BudgetScreen extends StatelessWidget {
     FinanceProvider finance,
     Category category,
   ) async {
-    final controller = TextEditingController(
-      text: finance.budgetFor(category.id!).toString(),
-    );
-    final formKey = GlobalKey<FormState>();
-    final saved = await showDialog<bool>(
+    final amount = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          finance.budgetFor(category.id!) == 0
-              ? 'Atur anggaran'
-              : 'Ubah anggaran',
-        ),
-        content: Form(
-          key: formKey,
-          child: AmountFormField(controller: controller, label: category.name),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(dialogContext, true);
-              }
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
+      builder: (_) => _BudgetEditorDialog(
+        category: category,
+        currentAmount: finance.budgetFor(category.id!),
       ),
     );
-    final amount = saved == true ? int.parse(controller.text) : null;
-    controller.dispose();
-    if (saved != true || !context.mounted) return;
+    if (amount == null || !context.mounted) return;
     final error = await finance.saveBudget(
-      CategoryBudget(categoryId: category.id!, amount: amount!),
+      CategoryBudget(categoryId: category.id!, amount: amount),
     );
     if (error != null && context.mounted) {
       ScaffoldMessenger.of(context)
@@ -114,6 +87,70 @@ class BudgetScreen extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _BudgetEditorDialog extends StatefulWidget {
+  const _BudgetEditorDialog({
+    required this.category,
+    required this.currentAmount,
+  });
+
+  final Category category;
+  final int currentAmount;
+
+  @override
+  State<_BudgetEditorDialog> createState() => _BudgetEditorDialogState();
+}
+
+class _BudgetEditorDialogState extends State<_BudgetEditorDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(
+      text: widget.currentAmount == 0
+          ? ''
+          : formatNominal(widget.currentAmount),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        widget.currentAmount == 0 ? 'Atur anggaran' : 'Ubah anggaran',
+      ),
+      content: Form(
+        key: _formKey,
+        child: AmountFormField(
+          controller: _controller,
+          label: widget.category.name,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (_formKey.currentState!.validate()) {
+              Navigator.pop(context, parseNominal(_controller.text));
+            }
+          },
+          child: const Text('Simpan'),
+        ),
+      ],
     );
   }
 }
@@ -178,7 +215,9 @@ class _BudgetCard extends StatelessWidget {
                     icon: const Icon(Icons.delete_outline),
                   ),
                 IconButton(
-                  tooltip: limit == 0 ? tr('Atur anggaran') : tr('Ubah anggaran'),
+                  tooltip: limit == 0
+                      ? tr('Atur anggaran')
+                      : tr('Ubah anggaran'),
                   onPressed: onEdit,
                   icon: const Icon(Icons.edit_outlined),
                 ),

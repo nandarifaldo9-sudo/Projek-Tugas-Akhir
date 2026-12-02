@@ -48,7 +48,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       _toAccountId = e.toAccountId;
       _categoryId = e.categoryId;
       _date = e.date;
-      _amountCtrl.text = e.amount.toString();
+      _amountCtrl.text = formatNominal(e.amount);
       _noteCtrl.text = e.note;
     } else {
       final finance = context.read<FinanceProvider>();
@@ -71,7 +71,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   Future<void> _pickDate() async {
     final picked = await pilihTanggal(context, _date);
-    if (picked != null) setState(() => _date = picked);
+    if (picked != null && mounted) setState(() => _date = picked);
   }
 
   Future<void> _save() async {
@@ -83,7 +83,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     setState(() => _saving = true);
     String? error;
     try {
-      final amount = int.parse(_amountCtrl.text);
+      final amount = parseNominal(_amountCtrl.text);
       if (_type != TxType.income) {
         final account = provider.accounts.firstWhere((a) => a.id == _accountId);
         final balance = provider.balanceBeforeTransaction(

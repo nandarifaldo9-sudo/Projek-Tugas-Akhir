@@ -36,7 +36,7 @@ class _GoalFormScreenState extends State<GoalFormScreen> {
     final e = widget.existing;
     if (e != null) {
       _nameCtrl.text = e.name;
-      _amountCtrl.text = e.targetAmount.toString();
+      _amountCtrl.text = formatNominal(e.targetAmount);
       _targetDate = e.targetDate;
     }
   }
@@ -51,7 +51,7 @@ class _GoalFormScreenState extends State<GoalFormScreen> {
   Future<void> _pickDate() async {
     final initialDate = _targetDate ?? DateTime.now();
     final picked = await pilihTanggal(context, initialDate);
-    if (picked != null) setState(() => _targetDate = picked);
+    if (picked != null && mounted) setState(() => _targetDate = picked);
   }
 
   Future<void> _save() async {
@@ -67,7 +67,7 @@ class _GoalFormScreenState extends State<GoalFormScreen> {
         Goal(
           id: widget.existing?.id,
           name: _nameCtrl.text.trim(),
-          targetAmount: int.parse(_amountCtrl.text),
+          targetAmount: parseNominal(_amountCtrl.text),
           targetDate: _targetDate,
         ),
       );

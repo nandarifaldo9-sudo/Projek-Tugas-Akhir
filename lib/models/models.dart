@@ -217,7 +217,7 @@ class CategoryBudget {
   Map<String, Object?> toMap() => {'category_id': categoryId, 'amount': amount};
 }
 
-enum RecurrenceFrequency { weekly, monthly }
+enum RecurrenceFrequency { daily, weekly, monthly }
 
 class RecurringRule {
   final int? id;

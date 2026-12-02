@@ -1,4 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
+
+final ValueNotifier<int> translationRevision = ValueNotifier(0);
+
+void notifyTranslationChanged() {
+  translationRevision.value++;
+}
 
 /// Terjemahan Indonesia → Inggris tanpa kode generator.
 ///

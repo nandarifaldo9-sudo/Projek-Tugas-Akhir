@@ -79,6 +79,44 @@ void main() {
     );
   });
 
+  test('daily recurring catch-up creates each missed day only once', () async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final start = today.subtract(const Duration(days: 3));
+    final category = finance.categories.firstWhere(
+      (item) => item.type == TxType.expense,
+    );
+    final account = finance.accounts.first;
+    final error = await finance.saveRecurringRule(
+      RecurringRule(
+        type: TxType.expense,
+        amount: 125,
+        accountId: account.id!,
+        categoryId: category.id,
+        frequency: RecurrenceFrequency.daily,
+        startDate: start,
+        nextDate: start,
+        dayOfMonth: start.day,
+        note: 'Pengeluaran harian',
+      ),
+    );
+
+    expect(error, isNull);
+    final rule = finance.recurringRules.single;
+    final occurrences = finance.transactions
+        .where((transaction) => transaction.recurringRuleId == rule.id)
+        .map((transaction) => dateKey(transaction.date));
+    expect(
+      occurrences,
+      unorderedEquals([
+        for (var day = 0; day <= 3; day++)
+          dateKey(start.add(Duration(days: day))),
+      ]),
+    );
+    expect(rule.nextDate, DateTime(today.year, today.month, today.day + 1));
+    expect(await helper.materializeDueRecurring(today), 0);
+  });
+
   test(
     'database errors processing recurring transactions are surfaced',
     () async {

@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:io';
 
+import '../l10n/app_strings.dart';
+
 class AppSettings extends ChangeNotifier {
   AppSettings(this._preferences)
     : _themeMode = _readThemeMode(_preferences),
@@ -160,6 +162,7 @@ class AppSettings extends ChangeNotifier {
     if (!saved) return false;
     _languageCode = languageCode;
     Intl.defaultLocale = languageCode == 'en' ? 'en_US' : 'id_ID';
+    notifyTranslationChanged();
     notifyListeners();
     return true;
   }

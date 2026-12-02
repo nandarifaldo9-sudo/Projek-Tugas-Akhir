@@ -120,7 +120,7 @@ class _AccountDialogState extends State<_AccountDialog> {
     _balanceCtrl = TextEditingController(
       text: (e == null || e.initialBalance == 0)
           ? ''
-          : e.initialBalance.toString(),
+          : formatNominal(e.initialBalance),
     );
   }
 
@@ -143,7 +143,7 @@ class _AccountDialogState extends State<_AccountDialog> {
         Account(
           id: widget.existing?.id,
           name: _nameCtrl.text.trim(),
-          initialBalance: int.tryParse(_balanceCtrl.text) ?? 0,
+          initialBalance: tryParseNominal(_balanceCtrl.text) ?? 0,
         ),
       );
     } finally {

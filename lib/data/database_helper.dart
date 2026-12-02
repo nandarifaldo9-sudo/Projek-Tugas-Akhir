@@ -24,7 +24,7 @@ class DatabaseHelper {
     return databaseFactoryInstance.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 3,
+        version: 4,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },
@@ -66,6 +66,58 @@ class DatabaseHelper {
       ''');
       await _createFeatureTables(db);
     }
+    if (oldVersion < 4) {
+      await _migrateRecurringFrequencies(db);
+    }
+  }
+
+  Future<void> _migrateRecurringFrequencies(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TEMP TABLE recurring_transaction_backup AS
+      SELECT id, recurring_rule_id FROM transactions
+      WHERE recurring_rule_id IS NOT NULL
+    ''');
+    await db.execute('''
+      CREATE TABLE recurring_rules_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        type TEXT NOT NULL,
+        amount INTEGER NOT NULL CHECK (amount > 0),
+        account_id INTEGER NOT NULL REFERENCES accounts(id),
+        to_account_id INTEGER REFERENCES accounts(id),
+        category_id INTEGER REFERENCES categories(id),
+        frequency TEXT NOT NULL CHECK (
+          frequency IN ('daily', 'weekly', 'monthly')
+        ),
+        start_date TEXT NOT NULL,
+        next_date TEXT NOT NULL,
+        day_of_month INTEGER NOT NULL CHECK (day_of_month BETWEEN 1 AND 31),
+        note TEXT NOT NULL DEFAULT '',
+        enabled INTEGER NOT NULL DEFAULT 1
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO recurring_rules_new (
+        id, type, amount, account_id, to_account_id, category_id, frequency,
+        start_date, next_date, day_of_month, note, enabled
+      )
+      SELECT
+        id, type, amount, account_id, to_account_id, category_id, frequency,
+        start_date, next_date, day_of_month, note, enabled
+      FROM recurring_rules
+    ''');
+    await db.execute('DROP TABLE recurring_rules');
+    await db.execute(
+      'ALTER TABLE recurring_rules_new RENAME TO recurring_rules',
+    );
+    await db.execute('''
+      UPDATE transactions
+      SET recurring_rule_id = (
+        SELECT recurring_rule_id FROM recurring_transaction_backup
+        WHERE recurring_transaction_backup.id = transactions.id
+      )
+      WHERE id IN (SELECT id FROM recurring_transaction_backup)
+    ''');
+    await db.execute('DROP TABLE recurring_transaction_backup');
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -194,7 +246,9 @@ class DatabaseHelper {
         account_id INTEGER NOT NULL REFERENCES accounts(id),
         to_account_id INTEGER REFERENCES accounts(id),
         category_id INTEGER REFERENCES categories(id),
-        frequency TEXT NOT NULL CHECK (frequency IN ('weekly', 'monthly')),
+        frequency TEXT NOT NULL CHECK (
+          frequency IN ('daily', 'weekly', 'monthly')
+        ),
         start_date TEXT NOT NULL,
         next_date TEXT NOT NULL,
         day_of_month INTEGER NOT NULL CHECK (day_of_month BETWEEN 1 AND 31),
@@ -586,16 +640,20 @@ class DatabaseHelper {
   }
 
   DateTime _nextOccurrence(RecurringRule rule, DateTime current) {
-    if (rule.frequency == RecurrenceFrequency.weekly) {
-      return current.add(const Duration(days: 7));
+    switch (rule.frequency) {
+      case RecurrenceFrequency.daily:
+        return DateTime(current.year, current.month, current.day + 1);
+      case RecurrenceFrequency.weekly:
+        return DateTime(current.year, current.month, current.day + 7);
+      case RecurrenceFrequency.monthly:
+        final nextMonth = DateTime(current.year, current.month + 1);
+        final lastDay = DateTime(nextMonth.year, nextMonth.month + 1, 0).day;
+        return DateTime(
+          nextMonth.year,
+          nextMonth.month,
+          rule.dayOfMonth.clamp(1, lastDay).toInt(),
+        );
     }
-    final nextMonth = DateTime(current.year, current.month + 1);
-    final lastDay = DateTime(nextMonth.year, nextMonth.month + 1, 0).day;
-    return DateTime(
-      nextMonth.year,
-      nextMonth.month,
-      rule.dayOfMonth.clamp(1, lastDay).toInt(),
-    );
   }
 
   DateTime _dateOnly(DateTime date) =>

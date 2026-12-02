@@ -10,28 +10,35 @@ void showUndoSnackBar(
 }) {
   messenger.showSnackBar(
     SnackBar(
-      content: Row(
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-          const SizedBox(width: 8),
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(messenger.context).colorScheme.secondary,
-              minimumSize: Size.zero,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.compact,
+          Text(message),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(messenger.context)
+                    .colorScheme
+                    .secondary,
+                minimumSize: const Size(88, 40),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+              ),
+              onPressed: () async {
+                messenger.hideCurrentSnackBar();
+                final error = await onUndo();
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(error ?? 'Perubahan berhasil dipulihkan.'),
+                  ),
+                );
+              },
+              child: Text(tr('URUNGKAN')),
             ),
-            onPressed: () async {
-              messenger.hideCurrentSnackBar();
-              final error = await onUndo();
-              messenger.showSnackBar(
-                SnackBar(content: Text(error ?? 'Perubahan berhasil dipulihkan.')),
-              );
-            },
-            child: Text(tr('URUNGKAN')),
           ),
         ],
       ),

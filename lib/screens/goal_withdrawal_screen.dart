@@ -35,7 +35,7 @@ class _GoalWithdrawalScreenState extends State<GoalWithdrawalScreen> {
     if (existing != null) {
       _accountId = existing.accountId;
       _date = existing.date;
-      _amountController.text = existing.amount.toString();
+      _amountController.text = formatNominal(existing.amount);
       _noteController.text = existing.note;
     } else {
       final accounts = context.read<FinanceProvider>().accounts;
@@ -52,7 +52,7 @@ class _GoalWithdrawalScreenState extends State<GoalWithdrawalScreen> {
 
   Future<void> _pickDate() async {
     final picked = await pilihTanggal(context, _date);
-    if (picked != null) setState(() => _date = picked);
+    if (picked != null && mounted) setState(() => _date = picked);
   }
 
   Future<void> _save() async {
@@ -63,7 +63,7 @@ class _GoalWithdrawalScreenState extends State<GoalWithdrawalScreen> {
       id: widget.existing?.id,
       goalId: widget.goal.id!,
       accountId: _accountId!,
-      amount: int.parse(_amountController.text),
+      amount: parseNominal(_amountController.text),
       date: _date,
       note: _noteController.text.trim(),
     );

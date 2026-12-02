@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_strings.dart';
 import '../l10n/translated_text.dart';
+import '../providers/app_settings.dart';
 import '../providers/finance_provider.dart';
 import 'add_transaction_screen.dart';
 import 'home_screen.dart';
@@ -72,6 +73,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final languageCode = context.watch<AppSettings>().languageCode;
+    final navTranslation = languageCode == 'en' ? trNav : tr;
     final finance = context.watch<FinanceProvider>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -111,27 +114,27 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
-            label: tr('Beranda'),
+            label: navTranslation('Beranda'),
           ),
           NavigationDestination(
             icon: Icon(Icons.receipt_long_outlined),
             selectedIcon: Icon(Icons.receipt_long_rounded),
-            label: trNav('Transaksi'),
+            label: navTranslation('Transaksi'),
           ),
           NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),
             selectedIcon: Icon(Icons.bar_chart_rounded),
-            label: tr('Laporan'),
+            label: navTranslation('Laporan'),
           ),
           NavigationDestination(
             icon: Icon(Icons.flag_outlined),
             selectedIcon: Icon(Icons.flag_rounded),
-            label: tr('Target'),
+            label: navTranslation('Target'),
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person_rounded),
-            label: tr('Profil'),
+            label: navTranslation('Profil'),
           ),
         ],
       ),

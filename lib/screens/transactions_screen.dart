@@ -171,7 +171,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                               lastDate: DateTime(2100),
                               initialDateRange: dateRange,
                             );
-                            if (picked != null) {
+                            if (picked != null && context.mounted) {
                               setSheetState(() => dateRange = picked);
                             }
                           },

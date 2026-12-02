@@ -11,6 +11,12 @@ import '../utils/format.dart';
 import '../widgets/amount_form_field.dart';
 import '../widgets/app_card.dart';
 
+String _frequencyLabel(RecurrenceFrequency frequency) => switch (frequency) {
+  RecurrenceFrequency.daily => 'Harian',
+  RecurrenceFrequency.weekly => 'Mingguan',
+  RecurrenceFrequency.monthly => 'Bulanan',
+};
+
 class RecurringScreen extends StatelessWidget {
   const RecurringScreen({super.key});
 
@@ -28,6 +34,8 @@ class RecurringScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        constraints: const BoxConstraints(maxWidth: 380),
         title: const Text('Hapus jadwal berulang?'),
         content: const Text('Transaksi yang sudah dibuat tetap tersimpan.'),
         actions: [
@@ -137,7 +145,7 @@ class RecurringScreen extends StatelessWidget {
                           ),
                           Text(
                             '${rupiah(rule.amount)} · '
-                            '${rule.frequency == RecurrenceFrequency.weekly ? 'Mingguan' : 'Bulanan'}',
+                            '${_frequencyLabel(rule.frequency)}',
                             style: TextStyle(color: scheme.onSurfaceVariant),
                           ),
                           const SizedBox(height: 4),
@@ -190,7 +198,7 @@ class _RecurringRuleFormScreenState extends State<RecurringRuleFormScreen> {
       _accountId = rule.accountId;
       _categoryId = rule.categoryId;
       _nextDate = rule.nextDate;
-      _amountController.text = rule.amount.toString();
+      _amountController.text = formatNominal(rule.amount);
       _noteController.text = rule.note;
     } else {
       final finance = context.read<FinanceProvider>();
@@ -211,7 +219,7 @@ class _RecurringRuleFormScreenState extends State<RecurringRuleFormScreen> {
 
   Future<void> _pickDate() async {
     final date = await pilihTanggal(context, _nextDate);
-    if (date != null) setState(() => _nextDate = date);
+    if (date != null && mounted) setState(() => _nextDate = date);
   }
 
   Future<void> _save() async {
@@ -223,7 +231,7 @@ class _RecurringRuleFormScreenState extends State<RecurringRuleFormScreen> {
       RecurringRule(
         id: rule?.id,
         type: _type,
-        amount: int.parse(_amountController.text),
+        amount: parseNominal(_amountController.text),
         accountId: _accountId!,
         categoryId: _categoryId,
         frequency: _frequency,
@@ -307,6 +315,10 @@ class _RecurringRuleFormScreenState extends State<RecurringRuleFormScreen> {
             SegmentedButton<RecurrenceFrequency>(
               showSelectedIcon: false,
               segments: const [
+                ButtonSegment(
+                  value: RecurrenceFrequency.daily,
+                  label: Text('Harian'),
+                ),
                 ButtonSegment(
                   value: RecurrenceFrequency.weekly,
                   label: Text('Mingguan'),

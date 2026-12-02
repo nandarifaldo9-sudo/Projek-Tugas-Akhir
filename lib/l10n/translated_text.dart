@@ -43,24 +43,24 @@ class Text extends w.StatelessWidget {
 
   @override
   w.Widget build(w.BuildContext context) {
-    // Mendaftarkan dependensi pada locale agar teks dibangun ulang saat
-    // bahasa diganti.
-    w.Localizations.maybeLocaleOf(context);
-    return w.Text(
-      tr(data),
-      style: style,
-      strutStyle: strutStyle,
-      textAlign: textAlign,
-      textDirection: textDirection,
-      locale: locale,
-      softWrap: softWrap,
-      overflow: overflow,
-      textScaler: textScaler,
-      maxLines: maxLines,
-      semanticsLabel: semanticsLabel,
-      textWidthBasis: textWidthBasis,
-      textHeightBehavior: textHeightBehavior,
-      selectionColor: selectionColor,
+    return w.ValueListenableBuilder<int>(
+      valueListenable: translationRevision,
+      builder: (context, revision, child) => w.Text(
+        tr(data),
+        style: style,
+        strutStyle: strutStyle,
+        textAlign: textAlign,
+        textDirection: textDirection,
+        locale: locale,
+        softWrap: softWrap,
+        overflow: overflow,
+        textScaler: textScaler,
+        maxLines: maxLines,
+        semanticsLabel: semanticsLabel,
+        textWidthBasis: textWidthBasis,
+        textHeightBehavior: textHeightBehavior,
+        selectionColor: selectionColor,
+      ),
     );
   }
 }
