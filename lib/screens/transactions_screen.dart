@@ -473,7 +473,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         ? 'Belum ada transaksi'
                         : 'Tidak ada yang cocok',
                     message: f.transactions.isEmpty
-                        ? 'Tekan tombol + untuk mencatat transaksi.'
+                        ? 'Tekan + untuk mencatat transaksi.'
                         : 'Coba ubah kata kunci atau filter.',
                   )
                 : ListView.builder(

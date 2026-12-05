@@ -27,6 +27,28 @@ void main() {
       tr('Gagal memeriksa peringatan anggaran.'),
       'Failed to check budget alerts.',
     );
+    expect(tr('Harian'), 'Daily');
+    expect(tr('Belanja · Harian'), 'Belanja · Daily');
+    expect(
+      tr('Saldo dihitung otomatis dari transaksi dan dana target.'),
+      'Balance is calculated from transactions and goal funds.',
+    );
+    expect(
+      tr('Jadwal diproses saat aplikasi dibuka setelah jatuh tempo.'),
+      'Schedules run when you open the app after they are due.',
+    );
+    expect(
+      tr('Peringatan muncul sekali per kategori tiap bulan saat pengeluaran mencapai 80% anggaran.'),
+      'A warning appears once per category each month when spending reaches 80% of the budget.',
+    );
+    expect(
+      tr('Buat target, lalu catat setoranmu.'),
+      'Create a goal, then record your deposits.',
+    );
+    expect(
+      tr('Flowly mencatat transaksi, anggaran, dan target tabungan. Data tersimpan di perangkat dan bisa dicadangkan sebagai CSV.'),
+      'Flowly tracks transactions, budgets, and savings goals. Data stays on your device and can be backed up as CSV.',
+    );
     expect(tr('1 akun'), '1 account');
     expect(tr('3 akun'), '3 accounts');
     expect(

@@ -128,8 +128,7 @@ class HomeScreen extends StatelessWidget {
               icon: Icons.receipt_long_outlined,
               title: 'Belum ada transaksi',
               message:
-                  'Tekan tombol + untuk mencatat pemasukan atau '
-                  'pengeluaran pertamamu.',
+                  'Tekan + untuk mencatat transaksi pertama.',
             ),
           for (final t in f.transactions.take(5))
             TransactionTile(

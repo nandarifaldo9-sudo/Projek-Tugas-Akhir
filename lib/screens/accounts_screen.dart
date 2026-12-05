@@ -85,9 +85,7 @@ class AccountsScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'Saldo dihitung otomatis: saldo awal ditambah pemasukan, '
-              'ditambah/dikurangi transfer antar akun, lalu dikurangi '
-              'pengeluaran dan pergerakan dana target.',
+              'Saldo dihitung otomatis dari transaksi dan dana target.',
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
             ),
           ),

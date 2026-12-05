@@ -35,8 +35,7 @@ class TargetScreen extends StatelessWidget {
               icon: Icons.flag_outlined,
               title: 'Belum ada target',
               message:
-                  'Buat target, misalnya laptop baru atau dana darurat, '
-                  'lalu setor sedikit demi sedikit. Tekan + di kanan atas.',
+                  'Buat target, lalu catat setoranmu.',
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),

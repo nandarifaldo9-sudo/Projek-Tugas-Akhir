@@ -58,8 +58,8 @@ class SettingsScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Hapus semua data?'),
         content: const Text(
-          'Semua transaksi, akun, kategori, target, anggaran, dan transaksi '
-          'berulang akan dihapus permanen dan tidak bisa dikembalikan.',
+          'Semua transaksi, akun, kategori, target, anggaran, dan jadwal '
+          'akan dihapus permanen.',
         ),
         actions: [
           TextButton(
@@ -196,7 +196,7 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Sesuaikan tampilan, privasi, dan pengelolaan data.',
+                        'Atur tampilan, privasi, dan data.',
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12.5,
@@ -246,21 +246,6 @@ class SettingsScreen extends StatelessWidget {
                       settings.setLanguageCode(value.first),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          ListCard(
-            leading: const IconBadge(
-              icon: Icons.visibility_off_outlined,
-              color: AppColors.navy,
-              tint: AppColors.tealTint,
-            ),
-            title: 'Sembunyikan saldo',
-            subtitle: 'Sembunyikan saldo beranda',
-            trailing: Switch(
-              value: settings.hideBalance,
-              onChanged: settings.setHideBalance,
-              activeThumbColor: AppColors.teal,
             ),
           ),
           const SizedBox(height: 24),

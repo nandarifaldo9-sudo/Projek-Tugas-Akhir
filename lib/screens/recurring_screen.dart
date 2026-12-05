@@ -78,8 +78,7 @@ class RecurringScreen extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(32),
                 child: Text(
-                  'Belum ada jadwal. Transaksi akan dibuat otomatis saat '
-                  'aplikasi dibuka setelah tanggal jatuh tempo.',
+                  'Jadwal diproses saat aplikasi dibuka setelah jatuh tempo.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),

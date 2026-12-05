@@ -64,10 +64,8 @@ class ProfileScreen extends StatelessWidget {
       children: const [
         SizedBox(height: 8),
         Text(
-          'Flowly adalah aplikasi keuangan pribadi untuk mencatat pemasukan '
-          'dan pengeluaran, memantau anggaran, serta mengelola target tabungan. '
-          'Data tersimpan secara lokal di perangkat dan dapat dicadangkan '
-          'dalam format CSV.',
+          'Flowly mencatat transaksi, anggaran, dan target tabungan. '
+          'Data tersimpan di perangkat dan bisa dicadangkan sebagai CSV.',
         ),
       ],
     );

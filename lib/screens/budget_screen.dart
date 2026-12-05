@@ -71,7 +71,7 @@ class BudgetScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
-              'Peringatan muncul sekali per kategori setiap bulan saat '
+              'Peringatan muncul sekali per kategori tiap bulan saat '
               'pengeluaran mencapai ${finance.budgetWarnPercent}% anggaran.',
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),

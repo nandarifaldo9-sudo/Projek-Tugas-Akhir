@@ -77,20 +77,16 @@ final List<_Rule> _rules = [
   ),
   _Rule(
     RegExp(
-      r'^Target "(.+)" beserta seluruh histori setorannya akan dihapus\. '
-      r'Dana setoran akan dikembalikan ke saldo akun masing-masing\.$',
+      r'^Target "(.+)" dan seluruh riwayat setorannya akan dihapus\. '
+      r'Saldo akun akan dipulihkan\.$',
     ),
     (m) =>
-        'Goal "${m[1]}" and its entire deposit history will be deleted. '
-        'Deposited funds will be returned to the respective account balances.',
+        'Goal "${m[1]}" and its deposit history will be deleted. '
+        'Account balances will be restored.',
   ),
   _Rule(
-    RegExp(
-      r'^Setoran sebesar (.+) akan dihapus dan saldo akun akan dikembalikan\.$',
-    ),
-    (m) =>
-        'The deposit of ${m[1]} will be deleted and the account balance '
-        'restored.',
+    RegExp(r'^Setoran senilai (.+) akan dihapus dan saldo akun dipulihkan\.$'),
+    (m) => 'The ${m[1]} deposit will be deleted and the account balance restored.',
   ),
   _Rule(
     RegExp(r'^Perlu menabung sekitar (.+) per bulan hingga (.+)\.$'),
@@ -191,6 +187,7 @@ final List<_Rule> _rules = [
     },
   ),
   _Rule(RegExp(r'^(.+) · Mingguan$'), (m) => '${m[1]} · Weekly'),
+  _Rule(RegExp(r'^(.+) · Harian$'), (m) => '${m[1]} · Daily'),
   _Rule(RegExp(r'^(.+) · Bulanan$'), (m) => '${m[1]} · Monthly'),
   _Rule(RegExp(r'^Berikutnya (.+?) · (.+)$'), (m) => 'Next ${m[1]} · ${m[2]}'),
   _Rule(
@@ -211,7 +208,7 @@ final List<_Rule> _rules = [
   ),
   _Rule(
     RegExp(
-      r'^Peringatan muncul sekali per kategori setiap bulan saat '
+      r'^Peringatan muncul sekali per kategori tiap bulan saat '
       r'pengeluaran mencapai (\d+)% anggaran\.$',
     ),
     (m) =>
@@ -261,6 +258,7 @@ const Map<String, String> _en = {
   'Semua': 'All',
   'Data': 'Data',
   'Mingguan': 'Weekly',
+  'Harian': 'Daily',
   'Bulanan': 'Monthly',
   'URUNGKAN': 'UNDO',
   'Perubahan berhasil dipulihkan.': 'The change was restored.',
@@ -295,22 +293,22 @@ const Map<String, String> _en = {
   'Transaksi terbaru': 'Recent transactions',
   'Lihat semua': 'See all',
   'Belum ada transaksi': 'No transactions yet',
-  'Tekan tombol + untuk mencatat pemasukan atau pengeluaran pertamamu.':
-      'Tap the + button to record your first income or expense.',
+  'Tekan + untuk mencatat transaksi pertama.':
+      'Tap + to record your first transaction.',
   'Total saldo': 'Total balance',
   'Tampilkan saldo': 'Show balance',
   'Sembunyikan saldo': 'Hide balance',
 
   // ── Pengantar
   'Kelola uang dengan tenang': 'Manage your money calmly',
-  'Catat pemasukan, pengeluaran, dan transfer di satu tempat.':
-      'Track income, expenses, and transfers in one place.',
+  'Catat uang masuk, keluar, dan transfer.':
+      'Track income, expenses, and transfers.',
   'Tetapkan anggaran': 'Set budgets',
-  'Pantau pengeluaran dan dapatkan peringatan saat anggaran hampir habis.':
-      'Track spending and get an alert when your budget is running low.',
+  'Pantau pengeluaran dan sisa anggaran.':
+      'Track spending and your remaining budget.',
   'Data tetap milikmu': 'Your data stays yours',
-  'Data tersimpan di perangkat. Buat backup CSV secara berkala.':
-      'Data stays on your device. Create CSV backups regularly.',
+  'Data tersimpan di perangkat. Cadangkan secara berkala.':
+      'Your data stays on this device. Back it up regularly.',
   'Mulai menggunakan Flowly': 'Start using Flowly',
 
   // ── Kunci aplikasi
@@ -349,8 +347,7 @@ const Map<String, String> _en = {
   'Semua kategori': 'All categories',
   'Hapus filter': 'Clear filters',
   'Tidak ada yang cocok': 'No matches',
-  'Tekan tombol + untuk mencatat transaksi.':
-      'Tap the + button to record a transaction.',
+  'Tekan + untuk mencatat transaksi.': 'Tap + to record a transaction.',
   'Coba ubah kata kunci atau filter.': 'Try changing the keywords or filters.',
 
   // ── Akun
@@ -363,7 +360,8 @@ const Map<String, String> _en = {
   'Contoh: E-wallet': 'Example: E-wallet',
   'Nama akun wajib diisi': 'Account name is required',
   'Saldo awal (opsional)': 'Starting balance (optional)',
-  'Saldo otomatis dihitung dari saldo awal, pemasukan, pengeluaran, transfer, dan dana target.': 'Balance is calculated from the starting amount, income, expenses, transfers, and goal funds.',
+  'Saldo dihitung otomatis dari transaksi dan dana target.':
+      'Balance is calculated from transactions and goal funds.',
 
   // ── Kategori
   'Kelola Kategori': 'Manage Categories',
@@ -391,8 +389,10 @@ const Map<String, String> _en = {
   'Ubah Target': 'Edit Goal',
   'Detail Target': 'Goal Details',
   'Belum ada target': 'No goals yet',
-  'Buat target, lalu tambahkan setoran sedikit demi sedikit lewat tombol +.':
-      'Create a goal and add deposits over time with the + button.',
+  'Buat target, lalu catat setoranmu.':
+      'Create a goal, then record your deposits.',
+  'Belum ada setoran. Tambahkan setoran lewat tombol di atas.':
+      'No deposits yet. Add one using the button above.',
   'Nama target': 'Goal name',
   'Contoh: Laptop baru': 'Example: New laptop',
   'Nama target wajib diisi': 'Goal name is required',
@@ -410,14 +410,12 @@ const Map<String, String> _en = {
   'Tarik dana': 'Withdraw funds',
   'Riwayat Setoran': 'Deposit History',
   'Riwayat Penarikan': 'Withdrawal History',
-  'Belum ada setoran. Tekan tombol di atas untuk setor.':
-      'No deposits yet. Tap the button above to deposit.',
   'Belum ada penarikan.': 'No withdrawals yet.',
   'Hapus setoran?': 'Delete deposit?',
   'Setoran dihapus.': 'Deposit deleted.',
   'Batalkan penarikan?': 'Cancel withdrawal?',
   'Batalkan penarikan': 'Cancel withdrawal',
-  'Penarikan ini akan dihapus dan saldo target dikembalikan.':
+  'Penarikan ini dihapus dan saldo target dipulihkan.':
       'This withdrawal will be deleted and the goal balance restored.',
   'Penarikan dibatalkan.': 'Withdrawal cancelled.',
   'Periksa setoran': 'Review deposit',
@@ -443,7 +441,8 @@ const Map<String, String> _en = {
   'Hapus jadwal berulang?': 'Delete recurring schedule?',
   'Transaksi yang sudah dibuat tetap tersimpan.':
       'Transactions already created are kept.',
-  'Belum ada jadwal. Transaksi dibuat saat aplikasi dibuka setelah tanggal jatuh tempo.': 'No schedules yet. Transactions are created when you open the app after the due date.',
+  'Jadwal diproses saat aplikasi dibuka setelah jatuh tempo.':
+      'Schedules run when you open the app after they are due.',
   'Mulai berikutnya': 'Next occurrence',
   'Simpan jadwal': 'Save schedule',
 
@@ -481,15 +480,15 @@ const Map<String, String> _en = {
   'Ekspor transaksi ke CSV': 'Export transactions to CSV',
   'Belum ada data untuk diekspor.': 'There is no data to export yet.',
   'Tentang Flowly': 'About Flowly',
-  'Flowly adalah aplikasi keuangan pribadi untuk mencatat pemasukan dan pengeluaran, memantau anggaran, serta mengelola target tabungan. Data tersimpan secara lokal di perangkat dan dapat dicadangkan dalam format CSV.': 'Flowly is a personal finance app for tracking income and expenses, monitoring budgets, and managing savings goals. Data is stored locally on your device and can be backed up as a CSV file.',
+  'Flowly mencatat transaksi, anggaran, dan target tabungan. Data tersimpan di perangkat dan bisa dicadangkan sebagai CSV.':
+      'Flowly tracks transactions, budgets, and savings goals. Data stays on your device and can be backed up as CSV.',
   'Pencatat keuangan offline. Data tersimpan di perangkat.':
       'Offline finance tracker. Data is stored on your device.',
   'Format CSV Flowly tidak dikenali.': 'Unrecognized Flowly CSV format.',
 
   // ── Pengaturan
   'Pengaturan aplikasi': 'App settings',
-  'Sesuaikan tampilan, privasi, dan pengelolaan data.':
-      'Customize appearance, privacy, and data management.',
+  'Atur tampilan, privasi, dan data.': 'Manage appearance, privacy, and data.',
   'Tampilan': 'Appearance',
   'Terang': 'Light',
   'Gelap': 'Dark',
@@ -517,7 +516,8 @@ const Map<String, String> _en = {
   'Hapus semua data': 'Delete all data',
   'Hapus semua data?': 'Delete all data?',
   'Hapus seluruh data aplikasi': 'Delete all app data',
-  'Semua transaksi, akun, kategori, target, anggaran, dan transaksi berulang akan dihapus permanen dan tidak bisa dikembalikan.': 'All transactions, accounts, categories, goals, budgets, and recurring transactions will be permanently deleted and cannot be restored.',
+  'Semua transaksi, akun, kategori, target, anggaran, dan jadwal akan dihapus permanen.':
+      'All transactions, accounts, categories, goals, budgets, and schedules will be permanently deleted.',
   'Semua data sudah dihapus.': 'All data has been deleted.',
   'Konfirmasi terakhir': 'Final confirmation',
   'HAPUS': 'DELETE',

@@ -32,8 +32,8 @@ class GoalDetailScreen extends StatelessWidget {
       context,
       title: 'Hapus target?',
       message:
-          'Target "${g.name}" beserta seluruh histori setorannya akan '
-          'dihapus. Dana setoran akan dikembalikan ke saldo akun masing-masing.',
+          'Target "${g.name}" dan seluruh riwayat setorannya akan dihapus. '
+          'Saldo akun akan dipulihkan.',
     );
     if (!ok) return;
 
@@ -59,8 +59,8 @@ class GoalDetailScreen extends StatelessWidget {
       context,
       title: 'Hapus setoran?',
       message:
-          'Setoran sebesar ${rupiah(d.amount)} akan dihapus dan '
-          'saldo akun akan dikembalikan.',
+          'Setoran senilai ${rupiah(d.amount)} akan dihapus dan '
+          'saldo akun dipulihkan.',
     );
     if (!ok) return;
 
@@ -86,7 +86,7 @@ class GoalDetailScreen extends StatelessWidget {
     final confirmed = await confirmAction(
       context,
       title: 'Batalkan penarikan?',
-      message: 'Penarikan ini akan dihapus dan saldo target dikembalikan.',
+      message:       'Penarikan ini dihapus dan saldo target dipulihkan.',
     );
     if (!confirmed) return;
     final error = await finance.deleteWithdrawal(withdrawal.id!);
@@ -195,7 +195,7 @@ class GoalDetailScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: Center(
                 child: Text(
-                  'Belum ada setoran. Tekan tombol di atas untuk setor.',
+                  'Belum ada setoran. Tambahkan setoran lewat tombol di atas.',
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               ),

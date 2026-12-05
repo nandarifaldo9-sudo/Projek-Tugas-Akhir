@@ -56,6 +56,25 @@ void main() {
     settings.dispose();
   });
 
+  test('hide balance preference survives settings recreation', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final firstSettings = AppSettings(preferences);
+
+    expect(await firstSettings.setHideBalance(true), isTrue);
+    firstSettings.dispose();
+
+    final reopenedSettings = AppSettings(preferences);
+    expect(reopenedSettings.hideBalance, isTrue);
+
+    expect(await reopenedSettings.setHideBalance(false), isTrue);
+    reopenedSettings.dispose();
+
+    final reopenedAgain = AppSettings(preferences);
+    expect(reopenedAgain.hideBalance, isFalse);
+    reopenedAgain.dispose();
+  });
+
   test('bahasa, layar aman, intro, dan tanggal backup tersimpan', () async {
     SharedPreferences.setMockInitialValues({
       'language_code': 'en',
