@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -18,6 +20,7 @@ import '../widgets/grouped_list.dart';
 import 'accounts_screen.dart';
 import 'budget_screen.dart';
 import 'categories_screen.dart';
+import 'profile_camera_screen.dart';
 import 'recurring_screen.dart';
 import 'settings_screen.dart';
 
@@ -60,7 +63,7 @@ class ProfileScreen extends StatelessWidget {
     showAboutDialog(
       context: context,
       applicationName: 'Flowly',
-      applicationVersion: 'v1.0',
+      applicationVersion: 'v.1.0.0',
       children: const [
         SizedBox(height: 8),
         Text(
@@ -249,17 +252,59 @@ class ProfileScreen extends StatelessWidget {
     final settings = context.read<AppSettings>();
     final picker = ImagePicker();
     Future<void> choose(ImageSource source) async {
-      final image = await picker.pickImage(
-        source: source,
-        maxWidth: 512,
-        maxHeight: 512,
-        imageQuality: 85,
-      );
-      if (image == null) return;
-      final dir = await getApplicationSupportDirectory();
-      final path = '${dir.path}/profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await image.saveTo(path);
-      await settings.setProfilePhotoPath(path);
+      try {
+        final XFile? image;
+        if (source == ImageSource.camera) {
+          image = await Navigator.of(context).push<XFile>(
+            MaterialPageRoute(builder: (_) => const ProfileCameraScreen()),
+          );
+        } else {
+          image = await picker.pickImage(source: ImageSource.gallery);
+        }
+        if (image == null || !context.mounted) return;
+
+        final cropped = await ImageCropper().cropImage(
+          sourcePath: image.path,
+          maxWidth: 512,
+          maxHeight: 512,
+          compressQuality: 85,
+          aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+          uiSettings: [
+            AndroidUiSettings(
+              toolbarTitle: 'Sesuaikan foto',
+              lockAspectRatio: true,
+              initAspectRatio: CropAspectRatioPreset.square,
+              aspectRatioPresets: const [CropAspectRatioPreset.square],
+            ),
+            IOSUiSettings(
+              title: 'Sesuaikan foto',
+              aspectRatioLockEnabled: true,
+              aspectRatioPickerButtonHidden: true,
+              resetAspectRatioEnabled: false,
+              aspectRatioPresets: const [CropAspectRatioPreset.square],
+            ),
+          ],
+        );
+        if (cropped == null || !context.mounted) return;
+
+        final dir = await getApplicationSupportDirectory();
+        final path =
+            '${dir.path}/profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        await File(cropped.path).copy(path);
+        await settings.setProfilePhotoPath(path);
+      } on PlatformException catch (error) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal memproses foto: ${error.message ?? error.code}'),
+          ),
+        );
+      } on Exception catch (error) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memproses foto: $error')),
+        );
+      }
     }
     final action = await showModalBottomSheet<String>(
       context: context,

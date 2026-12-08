@@ -2,9 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../l10n/app_strings.dart';
 import '../l10n/translated_text.dart';
-import '../theme/app_theme.dart';
 import '../utils/format.dart';
-import 'app_card.dart';
 
 class BalanceCard extends StatelessWidget {
   const BalanceCard({
@@ -13,23 +11,41 @@ class BalanceCard extends StatelessWidget {
     required this.accounts,
     this.hidden = false,
     this.onToggleHidden,
+    this.onAccountTap,
   });
 
   final int total;
   final List<MapEntry<String, int>> accounts;
   final bool hidden;
   final VoidCallback? onToggleHidden;
+  final ValueChanged<String>? onAccountTap;
 
   String _money(int value) => hidden ? 'Rp ••••••' : rupiah(value);
 
   @override
   Widget build(BuildContext context) {
-    final cardColor = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF243C58)
-        : AppColors.navy;
-    return AppCard(
-      color: cardColor,
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
       padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? const [Color(0xFF20344C), Color(0xFF285A69)]
+              : const [Color(0xFF142D4E), Color(0xFF176B72)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: dark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x24142D4E),
+                  blurRadius: 16,
+                  offset: Offset(0, 6),
+                ),
+              ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -90,12 +106,23 @@ class BalanceCard extends StatelessWidget {
           ),
           if (accounts.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final a in accounts) _AccountChip(a.key, _money(a.value)),
-              ],
+            SizedBox(
+              height: 40,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: accounts.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final account = accounts[index];
+                  return _AccountChip(
+                    account.key,
+                    _money(account.value),
+                    onTap: onAccountTap == null
+                        ? null
+                        : () => onAccountTap!(account.key),
+                  );
+                },
+              ),
             ),
           ],
         ],
@@ -105,23 +132,28 @@ class BalanceCard extends StatelessWidget {
 }
 
 class _AccountChip extends StatelessWidget {
-  const _AccountChip(this.name, this.balanceText);
+  const _AccountChip(this.name, this.balanceText, {this.onTap});
 
   final String name;
   final String balanceText;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0x1FFFFFFF),
+    return Material(
+      color: const Color(0x1FFFFFFF),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        '$name  $balanceText',
-        translate: false,
-        style: const TextStyle(color: Colors.white, fontSize: 13),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Text(
+            '$name  $balanceText',
+            translate: false,
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+          ),
+        ),
       ),
     );
   }

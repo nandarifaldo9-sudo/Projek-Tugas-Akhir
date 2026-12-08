@@ -59,16 +59,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _checkClock();
-  }
-
   void _openAddForm() {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const AddTransactionScreen()),
     );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkClock();
   }
 
   @override
@@ -80,9 +80,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       if (!mounted) return;
       final warningError = finance.takeBudgetWarningError();
       if (warningError != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(warningError)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(warningError)));
       }
       final alerts = finance.takeBudgetAlerts();
       if (alerts.isEmpty) return;
@@ -96,7 +95,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       );
     });
     final screens = <Widget>[
-      HomeScreen(onSeeAll: () => setState(() => _index = 1)),
+      HomeScreen(
+        onSeeAll: () => setState(() => _index = 1),
+        onOpenTarget: () => setState(() => _index = 3),
+      ),
       const TransactionsScreen(),
       const ReportScreen(),
       const TargetScreen(),
@@ -105,14 +107,27 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
     return Scaffold(
       body: IndexedStack(index: _index, children: screens),
-      floatingActionButton: _index <= 1
-          ? FloatingActionButton(
-              onPressed: _openAddForm,
-              tooltip: tr('Tambah transaksi'),
-              heroTag: 'add_transaction',
-              child: const Icon(Icons.add),
-            )
-          : null,
+      floatingActionButton: AnimatedScale(
+        scale: _index <= 1 ? 1 : 0,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        child: ExcludeSemantics(
+          excluding: _index > 1,
+          child: AnimatedOpacity(
+            opacity: _index <= 1 ? 1 : 0,
+            duration: const Duration(milliseconds: 180),
+            child: IgnorePointer(
+              ignoring: _index > 1,
+              child: FloatingActionButton(
+                onPressed: _openAddForm,
+                tooltip: tr('Tambah transaksi'),
+                heroTag: 'add_transaction',
+                child: const Icon(Icons.add),
+              ),
+            ),
+          ),
+        ),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),

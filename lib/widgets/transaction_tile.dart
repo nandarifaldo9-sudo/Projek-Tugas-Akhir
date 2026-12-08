@@ -5,6 +5,7 @@ import '../l10n/translated_text.dart';
 import '../models/models.dart';
 import '../providers/finance_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/category_visuals.dart';
 import '../utils/format.dart';
 
 class TransactionTile extends StatelessWidget {
@@ -28,11 +29,19 @@ class TransactionTile extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final isIncome = t.type == TxType.income;
     final isTransfer = t.type == TxType.transfer;
+    Category? transactionCategory;
+    for (final item in f.categories) {
+      if (item.id == t.categoryId) {
+        transactionCategory = item;
+        break;
+      }
+    }
+    final visual = visualForCategory(transactionCategory, fallbackType: t.type);
     final color = isIncome
         ? context.incomeText
         : isTransfer
         ? context.tealText
-        : context.expenseText;
+        : visual.iconColor(context);
     final category = f.categoryName(t.categoryId);
     final sign = isIncome
         ? '+'
@@ -76,19 +85,15 @@ class TransactionTile extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: isIncome
-                        ? AppColors.incomeTint
-                        : isTransfer
-                        ? AppColors.tealTint
-                        : AppColors.expenseTint,
+                    color: isTransfer ? AppColors.tealTint : visual.tint,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     isIncome
-                        ? Icons.arrow_downward_rounded
+                        ? visual.icon
                         : isTransfer
                         ? Icons.swap_horiz_rounded
-                        : Icons.arrow_upward_rounded,
+                        : visual.icon,
                     color: color,
                     size: 20,
                   ),

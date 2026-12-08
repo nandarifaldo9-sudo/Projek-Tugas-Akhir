@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:projek_tugas_akhir/theme/app_theme.dart';
+import 'package:projek_tugas_akhir/theme/category_visuals.dart';
 
 void main() {
   testWidgets('semantic text colors meet 4.5:1 contrast in both themes', (
@@ -39,6 +40,43 @@ void main() {
           greaterThanOrEqualTo(4.5),
           reason: '${theme.brightness} ${entry.key} on background',
         );
+      }
+    }
+  });
+
+  testWidgets('category icons keep readable contrast in both themes', (
+    tester,
+  ) async {
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      late List<(Color, Color)> colors;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Theme(
+            data: theme,
+            child: Builder(
+              builder: (context) {
+                colors = [
+                  for (final color in visualColorPalette)
+                    (
+                      CategoryVisual(
+                        icon: Icons.category,
+                        color: color,
+                      ).iconColor(context),
+                      Color.alphaBlend(
+                        color.withValues(alpha: 0.14),
+                        theme.colorScheme.surface,
+                      ),
+                    ),
+                ];
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+
+      for (final (foreground, background) in colors) {
+        expect(_contrast(foreground, background), greaterThanOrEqualTo(3));
       }
     }
   });

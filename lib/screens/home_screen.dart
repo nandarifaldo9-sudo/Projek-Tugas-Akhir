@@ -10,15 +10,25 @@ import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/goal_card.dart';
 import '../widgets/summary_card.dart';
 import '../widgets/transaction_tile.dart';
+import '../widgets/app_card.dart';
 import 'add_transaction_screen.dart';
+import 'budget_screen.dart';
+import 'recurring_screen.dart';
+import 'transactions_screen.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onSeeAll});
+  const HomeScreen({
+    super.key,
+    required this.onSeeAll,
+    required this.onOpenTarget,
+  });
 
   /// Dipanggil saat "Lihat semua" ditekan (pindah ke tab Transaksi).
   final VoidCallback onSeeAll;
+  final VoidCallback onOpenTarget;
 
   String _greeting() {
     final h = DateTime.now().hour;
@@ -40,6 +50,26 @@ class HomeScreen extends StatelessWidget {
     final f = context.watch<FinanceProvider>();
     final settings = context.watch<AppSettings>();
     final scheme = Theme.of(context).colorScheme;
+    final budgetMonth = DateTime.now();
+    final budgetSpending = f.expenseByCategory(budgetMonth);
+    final budgetCategories =
+        f.categories
+            .where(
+              (category) =>
+                  category.type == TxType.expense &&
+                  f.budgetFor(category.id!) > 0,
+            )
+            .toList()
+          ..sort((a, b) {
+            final aLimit = f.budgetFor(a.id!);
+            final bLimit = f.budgetFor(b.id!);
+            return ((budgetSpending[b.id!] ?? 0) / bLimit).compareTo(
+              (budgetSpending[a.id!] ?? 0) / aLimit,
+            );
+          });
+    final activeGoals = f.goals
+        .where((goal) => f.savedFor(goal.id!) < goal.targetAmount)
+        .toList();
 
     Widget body;
     if (f.loading) {
@@ -86,6 +116,17 @@ class HomeScreen extends StatelessWidget {
             hidden: settings.hideBalance,
             onToggleHidden: () =>
                 settings.setHideBalance(!settings.hideBalance),
+            onAccountTap: (name) {
+              final account = f.accounts.where((item) => item.name == name);
+              if (account.isEmpty) return;
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      TransactionsScreen(initialAccountId: account.first.id),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 12),
           Row(
@@ -112,6 +153,124 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 24),
+          const Text(
+            'Akses cepat',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ActionChip(
+                avatar: const Icon(Icons.swap_horiz_rounded, size: 18),
+                label: const Text('Transfer'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const AddTransactionScreen(
+                      initialType: TxType.transfer,
+                    ),
+                  ),
+                ),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.pie_chart_outline_rounded, size: 18),
+                label: const Text('Anggaran'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const BudgetScreen()),
+                ),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.event_repeat_rounded, size: 18),
+                label: const Text('Berulang'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const RecurringScreen()),
+                ),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.flag_outlined, size: 18),
+                label: const Text('Target'),
+                onPressed: onOpenTarget,
+              ),
+            ],
+          ),
+          if (budgetCategories.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Status anggaran bulan ini',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 12),
+                  for (final category in budgetCategories.take(2)) ...[
+                    _BudgetProgress(
+                      name: category.name,
+                      spent: budgetSpending[category.id!] ?? 0,
+                      limit: f.budgetFor(category.id!),
+                    ),
+                    if (category != budgetCategories.take(2).last)
+                      const SizedBox(height: 12),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (activeGoals.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Target aktif',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: onOpenTarget,
+                        child: const Text('Lihat'),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    activeGoals.first.name,
+                    translate: false,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 8),
+                  GoalProgressBar(
+                    value:
+                        f.savedFor(activeGoals.first.id!) /
+                        activeGoals.first.targetAmount,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${rupiah(f.savedFor(activeGoals.first.id!))} dari '
+                    '${rupiah(activeGoals.first.targetAmount)}',
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -124,11 +283,10 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           if (f.transactions.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.receipt_long_outlined,
               title: 'Belum ada transaksi',
-              message:
-                  'Tekan + untuk mencatat transaksi pertama.',
+              message: 'Tekan + untuk mencatat transaksi pertama.',
             ),
           for (final t in f.transactions.take(5))
             TransactionTile(
@@ -141,5 +299,57 @@ class HomeScreen extends StatelessWidget {
     }
 
     return Scaffold(body: SafeArea(child: body));
+  }
+}
+
+class _BudgetProgress extends StatelessWidget {
+  const _BudgetProgress({
+    required this.name,
+    required this.spent,
+    required this.limit,
+  });
+
+  final String name;
+  final int spent;
+  final int limit;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final progress = (spent / limit).clamp(0.0, 1.0).toDouble();
+    final atRisk = spent >= limit * 0.8;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                translate: false,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            Text(
+              '${rupiah(spent)} / ${rupiah(limit)}',
+              style: TextStyle(
+                color: atRisk ? context.expenseText : scheme.onSurfaceVariant,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        LinearProgressIndicator(
+          value: progress,
+          minHeight: 7,
+          borderRadius: BorderRadius.circular(8),
+          color: atRisk ? context.expenseText : context.tealText,
+          backgroundColor: scheme.outlineVariant,
+        ),
+      ],
+    );
   }
 }

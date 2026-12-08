@@ -31,16 +31,32 @@ class Category {
   final int? id;
   final String name;
   final TxType type;
+  final String? iconKey;
+  final int? colorValue;
 
-  const Category({this.id, required this.name, required this.type});
+  const Category({
+    this.id,
+    required this.name,
+    required this.type,
+    this.iconKey,
+    this.colorValue,
+  });
 
   factory Category.fromMap(Map<String, Object?> m) => Category(
     id: m['id'] as int,
     name: m['name'] as String,
     type: TxType.values.byName(m['type'] as String),
+    iconKey: m['icon_key'] as String?,
+    colorValue: m['color_value'] as int?,
   );
 
-  Map<String, Object?> toMap() => {'id': id, 'name': name, 'type': type.name};
+  Map<String, Object?> toMap() => {
+    'id': id,
+    'name': name,
+    'type': type.name,
+    'icon_key': iconKey,
+    'color_value': colorValue,
+  };
 }
 
 /// Dinamai AppTransaction agar tidak bentrok dengan Transaction milik sqflite.
@@ -105,6 +121,8 @@ class Goal {
   final int targetAmount;
   final DateTime? targetDate;
   final String? backupKey;
+  final String? iconKey;
+  final int? colorValue;
 
   const Goal({
     this.id,
@@ -112,6 +130,8 @@ class Goal {
     required this.targetAmount,
     this.targetDate,
     this.backupKey,
+    this.iconKey,
+    this.colorValue,
   });
 
   factory Goal.fromMap(Map<String, Object?> m) {
@@ -122,6 +142,8 @@ class Goal {
       targetAmount: m['target_amount'] as int,
       targetDate: d == null ? null : DateTime.parse(d),
       backupKey: m['backup_key'] as String?,
+      iconKey: m['icon_key'] as String?,
+      colorValue: m['color_value'] as int?,
     );
   }
 
@@ -131,6 +153,8 @@ class Goal {
     'target_amount': targetAmount,
     'target_date': targetDate == null ? null : dateKey(targetDate!),
     'backup_key': backupKey,
+    'icon_key': iconKey,
+    'color_value': colorValue,
   };
 }
 

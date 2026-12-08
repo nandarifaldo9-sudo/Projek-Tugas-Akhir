@@ -27,6 +27,12 @@ void main() {
       tr('Gagal memeriksa peringatan anggaran.'),
       'Failed to check budget alerts.',
     );
+    expect(tr('Ambil foto'), 'Take a photo');
+    expect(tr('Sesuaikan foto'), 'Adjust photo');
+    expect(
+      tr('Kamera gagal dibuka: CameraAccessDenied'),
+      'Failed to open camera: CameraAccessDenied',
+    );
     expect(tr('Harian'), 'Daily');
     expect(tr('Belanja · Harian'), 'Belanja · Daily');
     expect(

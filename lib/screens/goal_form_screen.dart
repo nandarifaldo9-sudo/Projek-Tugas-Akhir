@@ -6,10 +6,12 @@ import '../l10n/translated_text.dart';
 import '../models/models.dart';
 import '../providers/finance_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/category_visuals.dart';
 import '../utils/date_picker.dart';
 import '../utils/format.dart';
 import '../widgets/amount_form_field.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/visual_picker.dart';
 
 class GoalFormScreen extends StatefulWidget {
   const GoalFormScreen({super.key, this.existing});
@@ -26,6 +28,8 @@ class _GoalFormScreenState extends State<GoalFormScreen> {
   final _nameCtrl = TextEditingController();
   final _amountCtrl = TextEditingController();
   DateTime? _targetDate;
+  String? _iconKey;
+  int? _colorValue;
   bool _saving = false;
 
   bool get _isEdit => widget.existing != null;
@@ -38,6 +42,8 @@ class _GoalFormScreenState extends State<GoalFormScreen> {
       _nameCtrl.text = e.name;
       _amountCtrl.text = formatNominal(e.targetAmount);
       _targetDate = e.targetDate;
+      _iconKey = e.iconKey;
+      _colorValue = e.colorValue;
     }
   }
 
@@ -70,6 +76,8 @@ class _GoalFormScreenState extends State<GoalFormScreen> {
           targetAmount: parseNominal(_amountCtrl.text),
           targetDate: _targetDate,
           backupKey: widget.existing?.backupKey,
+          iconKey: _iconKey,
+          colorValue: _colorValue,
         ),
       );
     } finally {
@@ -90,7 +98,7 @@ class _GoalFormScreenState extends State<GoalFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             TextFormField(
               controller: _nameCtrl,
@@ -99,6 +107,14 @@ class _GoalFormScreenState extends State<GoalFormScreen> {
               validator: (v) => (v == null || v.trim().isEmpty)
                   ? 'Nama target wajib diisi'
                   : null,
+            ),
+            const SizedBox(height: 16),
+            VisualPicker(
+              icons: goalIconOptions,
+              selectedIcon: _iconKey,
+              selectedColor: _colorValue,
+              onIconSelected: (value) => setState(() => _iconKey = value),
+              onColorSelected: (value) => setState(() => _colorValue = value),
             ),
             const SizedBox(height: 16),
             AmountFormField(controller: _amountCtrl, label: 'Nominal target'),
@@ -124,12 +140,16 @@ class _GoalFormScreenState extends State<GoalFormScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
-            PrimaryButton(
-              label: _saving ? 'Menyimpan...' : 'Simpan',
-              onPressed: _saving ? null : _save,
-            ),
           ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: PrimaryButton(
+            label: _saving ? 'Menyimpan...' : 'Simpan',
+            onPressed: _saving ? null : _save,
+          ),
         ),
       ),
     );

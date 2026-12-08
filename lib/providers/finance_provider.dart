@@ -55,6 +55,12 @@ class FinanceProvider extends ChangeNotifier {
   String? _budgetWarningError;
 
   Future<void> load() async {
+    String? demoCleanupError;
+    try {
+      await _db.removeDemoDataIfSeeded();
+    } on DatabaseException {
+      demoCleanupError = 'Gagal menghapus data contoh.';
+    }
     String? recurringError;
     try {
       await _db.materializeDueRecurring(DateTime.now());
@@ -73,6 +79,10 @@ class FinanceProvider extends ChangeNotifier {
     );
     if (recurringError != null && error == null) {
       error = recurringError;
+      notifyListeners();
+    }
+    if (demoCleanupError != null && error == null) {
+      error = demoCleanupError;
       notifyListeners();
     }
     await _checkBudgetWarnings();
@@ -603,17 +613,14 @@ class FinanceProvider extends ChangeNotifier {
     return null;
   }
 
-  int savedFor(
-    int goalId, {
-    DateTime? asOf,
-    int? excludingDepositId,
-  }) => FinanceService.savedForGoal(
-    goalId,
-    deposits,
-    withdrawals: withdrawals,
-    asOf: asOf,
-    excludingDepositId: excludingDepositId,
-  );
+  int savedFor(int goalId, {DateTime? asOf, int? excludingDepositId}) =>
+      FinanceService.savedForGoal(
+        goalId,
+        deposits,
+        withdrawals: withdrawals,
+        asOf: asOf,
+        excludingDepositId: excludingDepositId,
+      );
 
   List<GoalDeposit> depositsFor(int goalId) =>
       deposits.where((d) => d.goalId == goalId).toList();
@@ -682,18 +689,15 @@ class FinanceProvider extends ChangeNotifier {
     withdrawals: withdrawals,
   );
 
-  int balanceOf(
-    Account a, {
-    DateTime? asOf,
-    int? excludingDepositId,
-  }) => FinanceService.accountBalance(
-    a,
-    transactions,
-    deposits,
-    withdrawals: withdrawals,
-    asOf: asOf,
-    excludingDepositId: excludingDepositId,
-  );
+  int balanceOf(Account a, {DateTime? asOf, int? excludingDepositId}) =>
+      FinanceService.accountBalance(
+        a,
+        transactions,
+        deposits,
+        withdrawals: withdrawals,
+        asOf: asOf,
+        excludingDepositId: excludingDepositId,
+      );
 
   int incomeThisMonth() => incomeInMonth(DateTime.now());
 

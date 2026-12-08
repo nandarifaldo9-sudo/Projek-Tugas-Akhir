@@ -13,7 +13,9 @@ import '../widgets/undo_snack_bar.dart';
 import 'add_transaction_screen.dart';
 
 class TransactionsScreen extends StatefulWidget {
-  const TransactionsScreen({super.key});
+  const TransactionsScreen({super.key, this.initialAccountId});
+
+  final int? initialAccountId;
 
   @override
   State<TransactionsScreen> createState() => _TransactionsScreenState();
@@ -26,6 +28,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   int? _accountId;
   int? _categoryId;
 
+  @override
+  void initState() {
+    super.initState();
+    _accountId = widget.initialAccountId;
+  }
+
   void _openForm(AppTransaction t) {
     Navigator.push(
       context,
@@ -33,23 +41,24 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
-  Future<void> _deleteTransaction(
+  Future<bool> _deleteTransaction(
     FinanceProvider finance,
     AppTransaction transaction,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    if (!await confirmDelete(context) || !mounted) return;
+    if (!await confirmDelete(context) || !mounted) return false;
     final error = await finance.deleteTransaction(transaction.id!);
-    if (!mounted) return;
+    if (!mounted) return false;
     if (error != null) {
       messenger.showSnackBar(SnackBar(content: Text(error)));
-      return;
+      return false;
     }
     showUndoSnackBar(
       messenger,
       message: 'Transaksi dihapus.',
       onUndo: () => finance.addTransaction(transaction),
     );
+    return true;
   }
 
   Future<void> _openFilters(FinanceProvider finance) async {
@@ -420,6 +429,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       }
       return true;
     }).toList();
+    final transactionsByDay = <String, List<AppTransaction>>{};
+    for (final transaction in list) {
+      transactionsByDay
+          .putIfAbsent(dateKey(transaction.date), () => [])
+          .add(transaction);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -465,6 +480,43 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ],
             ),
           ),
+          if (activeFilterCount > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  if (_filter != null)
+                    InputChip(
+                      label: Text(switch (_filter!) {
+                        TxType.income => 'Masuk',
+                        TxType.expense => 'Keluar',
+                        TxType.transfer => 'Transfer',
+                      }),
+                      onDeleted: () => setState(() => _filter = null),
+                    ),
+                  if (_accountId != null)
+                    InputChip(
+                      label: Text(f.accountName(accountId), translate: false),
+                      onDeleted: () => setState(() => _accountId = null),
+                    ),
+                  if (_categoryId != null)
+                    InputChip(
+                      label: Text(f.categoryName(categoryId), translate: false),
+                      onDeleted: () => setState(() => _categoryId = null),
+                    ),
+                  if (_dateRange != null)
+                    InputChip(
+                      label: Text(
+                        '${tanggal(_dateRange!.start)} – '
+                        '${tanggal(_dateRange!.end)}',
+                      ),
+                      onDeleted: () => setState(() => _dateRange = null),
+                    ),
+                ],
+              ),
+            ),
           Expanded(
             child: list.isEmpty
                 ? EmptyState(
@@ -488,25 +540,24 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (showDate)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                top: 12,
-                                bottom: 8,
-                              ),
-                              child: Text(
-                                tanggal(transaction.date),
-                                style: TextStyle(
-                                  color: scheme.onSurfaceVariant,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                            _DaySummary(
+                              date: transaction.date,
+                              transactions:
+                                  transactionsByDay[dateKey(transaction.date)]!,
                             ),
-                          TransactionTile(
-                            t: transaction,
-                            onTap: () => _openForm(transaction),
-                            onLongPress: () =>
+                          Dismissible(
+                            key: ValueKey('transaction_${transaction.id}'),
+                            direction: DismissDirection.endToStart,
+                            confirmDismiss: (_) =>
                                 _deleteTransaction(f, transaction),
+                            background: _dismissBackground(context),
+                            secondaryBackground: _dismissBackground(context),
+                            child: TransactionTile(
+                              t: transaction,
+                              onTap: () => _openForm(transaction),
+                              onLongPress: () =>
+                                  _deleteTransaction(f, transaction),
+                            ),
                           ),
                         ],
                       );
@@ -521,5 +572,75 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   int _activeFilterCount(int? accountId, int? categoryId) =>
       (_dateRange == null ? 0 : 1) +
       (accountId == null ? 0 : 1) +
-      (categoryId == null ? 0 : 1);
+      (categoryId == null ? 0 : 1) +
+      (_filter == null ? 0 : 1);
+
+  Widget _dismissBackground(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(right: 20),
+      alignment: Alignment.centerRight,
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Icon(Icons.delete_outline_rounded, color: scheme.onErrorContainer),
+    );
+  }
+}
+
+class _DaySummary extends StatelessWidget {
+  const _DaySummary({required this.date, required this.transactions});
+
+  final DateTime date;
+  final List<AppTransaction> transactions;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final day = DateTime(date.year, date.month, date.day);
+    final label = day == today
+        ? tr('Hari ini')
+        : day == yesterday
+        ? tr('Kemarin')
+        : tanggal(date);
+    final income = transactions
+        .where((transaction) => transaction.type == TxType.income)
+        .fold<int>(0, (total, transaction) => total + transaction.amount);
+    final expense = transactions
+        .where((transaction) => transaction.type == TxType.expense)
+        .fold<int>(0, (total, transaction) => total + transaction.amount);
+    final scheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: scheme.onSurface,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Text(
+            '${tr('Net')} ${rupiah(income - expense)}',
+            style: TextStyle(
+              color: income >= expense
+                  ? context.incomeText
+                  : context.expenseText,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

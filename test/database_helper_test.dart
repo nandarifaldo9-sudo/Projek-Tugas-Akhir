@@ -97,6 +97,86 @@ void main() {
   });
 
   test(
+    'removes seeded demo data without deleting existing finance data',
+    () async {
+      final helper = DatabaseHelper(
+        factory: factory,
+        databasePath: databasePath,
+      );
+      final accounts = await helper.getAccounts();
+      final categories = await helper.getCategories();
+      final cash = accounts.firstWhere((account) => account.name == 'Tunai');
+      final food = categories.firstWhere(
+        (category) => category.name == 'Makanan',
+      );
+      final existing = AppTransaction(
+        type: TxType.expense,
+        amount: 42000,
+        accountId: cash.id!,
+        categoryId: food.id,
+        date: DateTime(2026, 12, 8),
+        note: 'Transaksi milik pengguna',
+      );
+      await helper.insertTransaction(existing);
+
+      expect(
+        await helper.seedDemoDataIfNeeded(now: DateTime(2026, 12, 8)),
+        isTrue,
+      );
+      expect(
+        await helper.seedDemoDataIfNeeded(now: DateTime(2026, 12, 8)),
+        isFalse,
+      );
+
+      final transactions = await helper.getTransactions();
+      final seededTransactions = transactions
+          .where((transaction) => transaction.note.startsWith('Contoh:'))
+          .toList();
+      expect(transactions, hasLength(40));
+      expect(seededTransactions, hasLength(39));
+      expect(
+        transactions.any(
+          (transaction) => transaction.note == 'Transaksi milik pengguna',
+        ),
+        isTrue,
+      );
+      expect(
+        (await helper.getAccounts()).map((account) => account.name),
+        containsAll(['Demo Tunai', 'Demo Bank']),
+      );
+      expect(
+        (await helper.getCategories()).map((category) => category.name),
+        contains('Contoh Makanan'),
+      );
+      expect(await helper.getGoals(), hasLength(1));
+      expect(await helper.getDeposits(), hasLength(2));
+      expect(await helper.getBudgets(), hasLength(5));
+      expect(await helper.getRecurringRules(), hasLength(1));
+
+      expect(await helper.removeDemoDataIfSeeded(), isTrue);
+      expect(await helper.removeDemoDataIfSeeded(), isFalse);
+      expect(
+        (await helper.getTransactions()).map((tx) => tx.note),
+        ['Transaksi milik pengguna'],
+      );
+      expect(
+        (await helper.getAccounts()).map((account) => account.name),
+        ['Tunai', 'Bank'],
+      );
+      expect(
+        (await helper.getCategories()).any(
+          (category) => category.name.startsWith('Contoh '),
+        ),
+        isFalse,
+      );
+      expect(await helper.getGoals(), isEmpty);
+      expect(await helper.getDeposits(), isEmpty);
+      expect(await helper.getBudgets(), isEmpty);
+      expect(await helper.getRecurringRules(), isEmpty);
+    },
+  );
+
+  test(
     'version 4 enables daily recurrence and preserves transaction links',
     () async {
       final versionThree = await factory.openDatabase(

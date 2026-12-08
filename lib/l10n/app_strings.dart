@@ -86,7 +86,8 @@ final List<_Rule> _rules = [
   ),
   _Rule(
     RegExp(r'^Setoran senilai (.+) akan dihapus dan saldo akun dipulihkan\.$'),
-    (m) => 'The ${m[1]} deposit will be deleted and the account balance restored.',
+    (m) =>
+        'The ${m[1]} deposit will be deleted and the account balance restored.',
   ),
   _Rule(
     RegExp(r'^Perlu menabung sekitar (.+) per bulan hingga (.+)\.$'),
@@ -150,6 +151,18 @@ final List<_Rule> _rules = [
   _Rule(
     RegExp(r'^Gagal membuat backup: (.+)$'),
     (m) => 'Failed to create the backup: ${m[1]}',
+  ),
+  _Rule(
+    RegExp(r'^Kamera gagal dibuka: (.+)$'),
+    (m) => 'Failed to open camera: ${m[1]}',
+  ),
+  _Rule(
+    RegExp(r'^Gagal mengambil foto: (.+)$'),
+    (m) => 'Failed to take photo: ${m[1]}',
+  ),
+  _Rule(
+    RegExp(r'^Gagal memproses foto: (.+)$'),
+    (m) => 'Failed to process photo: ${m[1]}',
   ),
   _Rule(
     RegExp(r'^Gagal mengimpor CSV: (.+)$'),
@@ -265,6 +278,7 @@ const Map<String, String> _en = {
   'Nominal harus lebih dari 0': 'Amount must be greater than 0',
   'Nominal maksimal 12 digit': 'Amount can contain at most 12 digits',
   'Gagal memeriksa peringatan anggaran.': 'Failed to check budget alerts.',
+  'Gagal menambahkan data contoh.': 'Failed to add sample data.',
 
   // ── Navigasi & sapaan
   'Beranda': 'Home',
@@ -295,9 +309,16 @@ const Map<String, String> _en = {
   'Belum ada transaksi': 'No transactions yet',
   'Tekan + untuk mencatat transaksi pertama.':
       'Tap + to record your first transaction.',
+  'Tekan + untuk mencatat transaksi.': 'Tap + to record a transaction.',
   'Total saldo': 'Total balance',
   'Tampilkan saldo': 'Show balance',
   'Sembunyikan saldo': 'Hide balance',
+  'Akses cepat': 'Quick actions',
+  'Status anggaran bulan ini': 'Monthly budget status',
+  'Target aktif': 'Active goal',
+  'Berulang': 'Recurring',
+  'Lihat': 'See',
+  'Pilih warna': 'Choose color',
 
   // ── Pengantar
   'Kelola uang dengan tenang': 'Manage your money calmly',
@@ -347,7 +368,6 @@ const Map<String, String> _en = {
   'Semua kategori': 'All categories',
   'Hapus filter': 'Clear filters',
   'Tidak ada yang cocok': 'No matches',
-  'Tekan + untuk mencatat transaksi.': 'Tap + to record a transaction.',
   'Coba ubah kata kunci atau filter.': 'Try changing the keywords or filters.',
 
   // ── Akun
@@ -371,6 +391,8 @@ const Map<String, String> _en = {
   'Kategori dihapus.': 'Category deleted.',
   'Nama kategori': 'Category name',
   'Nama kategori wajib diisi': 'Category name is required',
+  'Ikon': 'Icon',
+  'Warna': 'Color',
 
   // ── Anggaran
   'Anggaran': 'Budgets',
@@ -406,6 +428,7 @@ const Map<String, String> _en = {
   'Target dan histori setorannya dihapus.':
       'Goal and its deposit history deleted.',
   'Target tercapai': 'Goal reached',
+  'Total tabungan target': 'Total saved toward goals',
   'Tambah setoran': 'Add deposit',
   'Tarik dana': 'Withdraw funds',
   'Riwayat Setoran': 'Deposit History',
@@ -450,6 +473,13 @@ const Map<String, String> _en = {
   'Bulan sebelumnya': 'Previous month',
   'Bulan berikutnya': 'Next month',
   'Pengeluaran per kategori': 'Spending by category',
+  'Pemasukan per kategori': 'Income by category',
+  'Belum ada pemasukan di bulan ini.': 'No income this month.',
+  'Arus kas bersih': 'Net cash flow',
+  'Saving rate': 'Savings rate',
+  'Hari ini': 'Today',
+  'Kemarin': 'Yesterday',
+  'Net': 'Net',
   'Belum ada pengeluaran di bulan ini.': 'No expenses this month yet.',
   'Tren 6 bulan': '6-month trend',
   'Tren pemasukan dan pengeluaran enam bulan':
@@ -480,8 +510,14 @@ const Map<String, String> _en = {
   'Ekspor transaksi ke CSV': 'Export transactions to CSV',
   'Belum ada data untuk diekspor.': 'There is no data to export yet.',
   'Tentang Flowly': 'About Flowly',
-  'Flowly mencatat transaksi, anggaran, dan target tabungan. Data tersimpan di perangkat dan bisa dicadangkan sebagai CSV.':
-      'Flowly tracks transactions, budgets, and savings goals. Data stays on your device and can be backed up as CSV.',
+  'Sesuaikan foto': 'Adjust photo',
+  'Coba lagi': 'Try again',
+  'Ganti kamera': 'Switch camera',
+  'Izin kamera ditolak.': 'Camera permission was denied.',
+  'Aktifkan izin kamera di pengaturan perangkat.':
+      'Enable camera permission in device settings.',
+  'Kamera tidak ditemukan.': 'No camera was found.',
+  'Flowly mencatat transaksi, anggaran, dan target tabungan. Data tersimpan di perangkat dan bisa dicadangkan sebagai CSV.': 'Flowly tracks transactions, budgets, and savings goals. Data stays on your device and can be backed up as CSV.',
   'Pencatat keuangan offline. Data tersimpan di perangkat.':
       'Offline finance tracker. Data is stored on your device.',
   'Format CSV Flowly tidak dikenali.': 'Unrecognized Flowly CSV format.',
@@ -516,8 +552,7 @@ const Map<String, String> _en = {
   'Hapus semua data': 'Delete all data',
   'Hapus semua data?': 'Delete all data?',
   'Hapus seluruh data aplikasi': 'Delete all app data',
-  'Semua transaksi, akun, kategori, target, anggaran, dan jadwal akan dihapus permanen.':
-      'All transactions, accounts, categories, goals, budgets, and schedules will be permanently deleted.',
+  'Semua transaksi, akun, kategori, target, anggaran, dan jadwal akan dihapus permanen.': 'All transactions, accounts, categories, goals, budgets, and schedules will be permanently deleted.',
   'Semua data sudah dihapus.': 'All data has been deleted.',
   'Konfirmasi terakhir': 'Final confirmation',
   'HAPUS': 'DELETE',

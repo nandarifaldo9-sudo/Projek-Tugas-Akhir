@@ -6,8 +6,10 @@ import '../l10n/translated_text.dart';
 import '../models/models.dart';
 import '../providers/finance_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/category_visuals.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/list_card.dart';
+import '../widgets/visual_picker.dart';
 import '../widgets/undo_snack_bar.dart';
 
 class CategoriesScreen extends StatelessWidget {
@@ -49,7 +51,6 @@ class CategoriesScreen extends StatelessWidget {
     String title,
     TxType type,
   ) {
-    final isIncome = type == TxType.income;
     final scheme = Theme.of(context).colorScheme;
     final items = f.categories.where((c) => c.type == type).toList();
 
@@ -68,23 +69,26 @@ class CategoriesScreen extends StatelessWidget {
           ),
         ),
         for (final c in items)
-          ListCard(
-            leading: IconBadge(
-              icon: isIncome
-                  ? Icons.arrow_downward_rounded
-                  : Icons.arrow_upward_rounded,
-              color: isIncome ? AppColors.income : AppColors.expense,
-              tint: isIncome ? AppColors.incomeTint : AppColors.expenseTint,
-            ),
-            title: c.name,
-            translateTitle: false,
-            trailing: IconButton(
-              icon: const Icon(Icons.delete_outline, size: 20),
-              color: AppColors.expense,
-              tooltip: tr('Hapus'),
-              onPressed: () => _delete(context, c),
-            ),
-            onTap: () => _openDialog(context, c),
+          Builder(
+            builder: (context) {
+              final visual = visualForCategory(c);
+              return ListCard(
+                leading: IconBadge(
+                  icon: visual.icon,
+                  color: visual.iconColor(context),
+                  tint: visual.tint,
+                ),
+                title: c.name,
+                translateTitle: false,
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline, size: 20),
+                  color: AppColors.expense,
+                  tooltip: tr('Hapus'),
+                  onPressed: () => _delete(context, c),
+                ),
+                onTap: () => _openDialog(context, c),
+              );
+            },
           ),
       ],
     );
@@ -129,6 +133,8 @@ class _CategoryDialogState extends State<_CategoryDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameCtrl;
   TxType _type = TxType.expense;
+  String? _iconKey;
+  int? _colorValue;
   String? _error;
   bool _saving = false;
 
@@ -137,7 +143,11 @@ class _CategoryDialogState extends State<_CategoryDialog> {
     super.initState();
     final e = widget.existing;
     _nameCtrl = TextEditingController(text: e?.name ?? '');
-    if (e != null) _type = e.type;
+    if (e != null) {
+      _type = e.type;
+      _iconKey = e.iconKey;
+      _colorValue = e.colorValue;
+    }
   }
 
   @override
@@ -159,6 +169,8 @@ class _CategoryDialogState extends State<_CategoryDialog> {
           id: widget.existing?.id,
           name: _nameCtrl.text.trim(),
           type: _type,
+          iconKey: _iconKey,
+          colorValue: _colorValue,
         ),
       );
     } finally {
@@ -206,6 +218,14 @@ class _CategoryDialogState extends State<_CategoryDialog> {
                 validator: (v) => (v == null || v.trim().isEmpty)
                     ? 'Nama kategori wajib diisi'
                     : null,
+              ),
+              const SizedBox(height: 16),
+              VisualPicker(
+                icons: categoryIconOptions,
+                selectedIcon: _iconKey,
+                selectedColor: _colorValue,
+                onIconSelected: (value) => setState(() => _iconKey = value),
+                onColorSelected: (value) => setState(() => _colorValue = value),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 8),

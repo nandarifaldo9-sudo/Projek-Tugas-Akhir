@@ -25,8 +25,6 @@ void main() {
       await tester.pumpWidget(_app(provider, const AddTransactionScreen()));
       await _openForm(tester);
       await tester.enterText(find.byType(TextFormField).first, '100');
-      await tester.tap(find.byType(DropdownButtonFormField<int>).last);
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Makanan').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Simpan'));
@@ -138,6 +136,13 @@ void main() {
     await tester.pumpWidget(_app(provider, const GoalFormScreen()));
     await _openForm(tester);
     await tester.enterText(find.byType(TextFormField).first, 'Dana darurat');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Nominal target'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.enterText(find.byType(TextFormField).last, '10000');
     await tester.tap(find.text('Simpan'));
     await tester.pump();

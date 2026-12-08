@@ -6,6 +6,7 @@ import '../l10n/translated_text.dart';
 import '../models/models.dart';
 import '../providers/finance_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/category_visuals.dart';
 import '../utils/date_picker.dart';
 import '../utils/format.dart';
 import '../widgets/amount_form_field.dart';
@@ -15,10 +16,15 @@ import '../widgets/transaction_tile.dart';
 import '../widgets/undo_snack_bar.dart';
 
 class AddTransactionScreen extends StatefulWidget {
-  const AddTransactionScreen({super.key, this.existing});
+  const AddTransactionScreen({
+    super.key,
+    this.existing,
+    this.initialType = TxType.expense,
+  });
 
   /// Diisi saat mengubah transaksi; kosong saat menambah.
   final AppTransaction? existing;
+  final TxType initialType;
 
   @override
   State<AddTransactionScreen> createState() => _AddTransactionScreenState();
@@ -29,7 +35,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final _amountCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
 
-  TxType _type = TxType.expense;
+  late TxType _type;
   int? _accountId;
   int? _toAccountId;
   int? _categoryId;
@@ -42,6 +48,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   void initState() {
     super.initState();
     final e = widget.existing;
+    _type = widget.initialType;
     if (e != null) {
       _type = e.type;
       _accountId = e.accountId;
@@ -72,6 +79,20 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   Future<void> _pickDate() async {
     final picked = await pilihTanggal(context, _date);
     if (picked != null && mounted) setState(() => _date = picked);
+  }
+
+  void _setDate(DateTime date) {
+    setState(() => _date = DateTime(date.year, date.month, date.day));
+  }
+
+  void _addQuickAmount(int amount) {
+    final current = tryParseNominal(_amountCtrl.text) ?? 0;
+    final total = current + amount;
+    if (total > 999999999999) return;
+    _amountCtrl.value = TextEditingValue(
+      text: formatNominal(total),
+      selection: TextSelection.collapsed(offset: formatNominal(total).length),
+    );
   }
 
   Future<void> _save() async {
@@ -176,7 +197,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             LayoutBuilder(
               builder: (context, constraints) {
@@ -221,6 +242,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             ),
             const SizedBox(height: 16),
             AmountFormField(controller: _amountCtrl, label: 'Nominal'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final amount in [10000, 50000, 100000])
+                  ActionChip(
+                    label: Text('+${amount ~/ 1000} rb'),
+                    onPressed: _saving ? null : () => _addQuickAmount(amount),
+                  ),
+              ],
+            ),
             const SizedBox(height: 16),
             DropdownButtonFormField<int>(
               initialValue: _accountId,
@@ -268,18 +300,63 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               ),
               const SizedBox(height: 16),
             ] else ...[
-              DropdownButtonFormField<int>(
+              FormField<int>(
                 initialValue: _categoryId,
-                decoration: appInput('Kategori'),
-                items: [
-                  for (final c in categories)
-                    DropdownMenuItem(
-                      value: c.id,
-                      child: Text(c.name, translate: false),
+                validator: (_) => _categoryId == null ? 'Pilih kategori' : null,
+                builder: (field) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kategori',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                ],
-                onChanged: (v) => setState(() => _categoryId = v),
-                validator: (v) => v == null ? 'Pilih kategori' : null,
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final category in categories)
+                          Builder(
+                            builder: (context) {
+                              final visual = visualForCategory(category);
+                              final selected = _categoryId == category.id;
+                              return ChoiceChip(
+                                selected: selected,
+                                showCheckmark: false,
+                                avatar: Icon(
+                                  visual.icon,
+                                  size: 18,
+                                  color: visual.iconColor(context),
+                                ),
+                                label: Text(category.name, translate: false),
+                                onSelected: _saving
+                                    ? null
+                                    : (_) {
+                                        setState(
+                                          () => _categoryId = category.id,
+                                        );
+                                        field.didChange(category.id);
+                                      },
+                              );
+                            },
+                          ),
+                      ],
+                    ),
+                    if (field.hasError) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        field.errorText!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
             ],
@@ -297,17 +374,39 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 child: Text(tanggal(_date)),
               ),
             ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                ActionChip(
+                  label: const Text('Hari ini'),
+                  onPressed: _saving ? null : () => _setDate(DateTime.now()),
+                ),
+                ActionChip(
+                  label: const Text('Kemarin'),
+                  onPressed: _saving
+                      ? null
+                      : () => _setDate(
+                          DateTime.now().subtract(const Duration(days: 1)),
+                        ),
+                ),
+              ],
+            ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _noteCtrl,
               decoration: appInput('Catatan (opsional)'),
             ),
-            const SizedBox(height: 24),
-            PrimaryButton(
-              label: _saving ? 'Menyimpan...' : 'Simpan',
-              onPressed: _saving ? null : _save,
-            ),
           ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: PrimaryButton(
+            label: _saving ? 'Menyimpan...' : 'Simpan',
+            onPressed: _saving ? null : _save,
+          ),
         ),
       ),
     );

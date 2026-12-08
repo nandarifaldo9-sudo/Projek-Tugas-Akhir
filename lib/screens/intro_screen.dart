@@ -77,10 +77,22 @@ class _IntroScreenState extends State<IntroScreen> {
                             color: AppColors.tealTint,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(
-                            item.icon,
-                            size: 72,
-                            color: scheme.onSurface,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 260),
+                            transitionBuilder: (child, animation) =>
+                                ScaleTransition(
+                                  scale: animation,
+                                  child: FadeTransition(
+                                    opacity: animation,
+                                    child: child,
+                                  ),
+                                ),
+                            child: Icon(
+                              item.icon,
+                              key: ValueKey(item.icon),
+                              size: 72,
+                              color: scheme.onSurface,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 32),
