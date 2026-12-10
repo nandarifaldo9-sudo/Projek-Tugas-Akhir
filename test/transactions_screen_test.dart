@@ -104,6 +104,66 @@ void main() {
     expect(find.text('Belanja bulan lalu'), findsOneWidget);
     expect(find.text('3'), findsNothing);
   });
+
+  testWidgets(
+    'account history includes incoming transfers and search can be reset',
+    (tester) async {
+      final finance = _TestFinanceProvider(
+        testAccounts: const [
+          Account(id: 1, name: 'Tunai'),
+          Account(id: 2, name: 'Bank'),
+        ],
+        testCategories: const [],
+        testTransactions: [
+          AppTransaction(
+            id: 1,
+            type: TxType.transfer,
+            amount: 25000,
+            categoryId: null,
+            accountId: 1,
+            toAccountId: 2,
+            date: DateTime(2026, 1, 5),
+          ),
+          AppTransaction(
+            id: 2,
+            type: TxType.expense,
+            amount: 15000,
+            categoryId: null,
+            accountId: 1,
+            note: 'Belanja tunai',
+            date: DateTime(2026, 1, 5),
+          ),
+        ],
+      );
+      addTearDown(finance.dispose);
+      await tester.pumpWidget(
+        ChangeNotifierProvider<FinanceProvider>.value(
+          value: finance,
+          child: const MaterialApp(
+            home: TransactionsScreen(initialAccountId: 2),
+          ),
+        ),
+      );
+      expect(find.text('Tunai → Bank'), findsOneWidget);
+      expect(find.text('Belanja tunai'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'xyz');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Hapus pencarian'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tunai → Bank'), findsOneWidget);
+      expect(find.text('Belanja tunai'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'xyz');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tampilkan semua transaksi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tunai → Bank'), findsOneWidget);
+      expect(find.text('Belanja tunai'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+    },
+  );
 }
 
 class _TestFinanceProvider extends FinanceProvider {

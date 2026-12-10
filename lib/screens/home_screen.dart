@@ -24,11 +24,13 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.onSeeAll,
     required this.onOpenTarget,
+    required this.onAddTransaction,
   });
 
   /// Dipanggil saat "Lihat semua" ditekan (pindah ke tab Transaksi).
   final VoidCallback onSeeAll;
   final VoidCallback onOpenTarget;
+  final VoidCallback onAddTransaction;
 
   String _greeting() {
     final h = DateTime.now().hour;
@@ -79,10 +81,13 @@ class HomeScreen extends StatelessWidget {
         icon: Icons.error_outline,
         title: 'Gagal memuat data',
         message: f.error,
+        actionLabel: 'Coba lagi',
+        actionIcon: Icons.refresh_rounded,
+        onAction: f.load,
       );
     } else {
       body = ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
         children: [
           Text(
             '${_greeting()}${settings.profileName.isEmpty ? '' : ', ${settings.profileName}'}',
@@ -97,7 +102,8 @@ class HomeScreen extends StatelessWidget {
             'Ringkasan keuangan',
             style: TextStyle(
               color: scheme.onSurface,
-              fontSize: 22,
+              fontSize: 26,
+              letterSpacing: -0.8,
               fontWeight: FontWeight.w800,
               height: 1.2,
             ),
@@ -109,6 +115,7 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           BalanceCard(
+            onAddTransaction: onAddTransaction,
             total: f.totalBalance,
             accounts: [
               for (final a in f.accounts) MapEntry(a.name, f.balanceOf(a)),
@@ -158,44 +165,62 @@ class HomeScreen extends StatelessWidget {
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ActionChip(
-                avatar: const Icon(Icons.swap_horiz_rounded, size: 18),
-                label: const Text('Transfer'),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const AddTransactionScreen(
-                      initialType: TxType.transfer,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final minTileWidth = MediaQuery.textScalerOf(context).scale(75);
+              final columns = constraints.maxWidth >= minTileWidth * 4 + 24
+                  ? 4
+                  : constraints.maxWidth >= minTileWidth * 2 + 8
+                  ? 2
+                  : 1;
+              final width =
+                  (constraints.maxWidth - (columns - 1) * 8) / columns;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _Shortcut(
+                    width: width,
+                    icon: Icons.swap_horiz_rounded,
+                    label: 'Transfer',
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AddTransactionScreen(
+                          initialType: TxType.transfer,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.pie_chart_outline_rounded, size: 18),
-                label: const Text('Anggaran'),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const BudgetScreen()),
-                ),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.event_repeat_rounded, size: 18),
-                label: const Text('Berulang'),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const RecurringScreen()),
-                ),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.flag_outlined, size: 18),
-                label: const Text('Target'),
-                onPressed: onOpenTarget,
-              ),
-            ],
+                  _Shortcut(
+                    width: width,
+                    icon: Icons.pie_chart_outline_rounded,
+                    label: 'Anggaran',
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const BudgetScreen()),
+                    ),
+                  ),
+                  _Shortcut(
+                    width: width,
+                    icon: Icons.event_repeat_rounded,
+                    label: 'Berulang',
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const RecurringScreen(),
+                      ),
+                    ),
+                  ),
+                  _Shortcut(
+                    width: width,
+                    icon: Icons.flag_outlined,
+                    label: 'Target',
+                    onPressed: onOpenTarget,
+                  ),
+                ],
+              );
+            },
           ),
           if (budgetCategories.isNotEmpty) ...[
             const SizedBox(height: 20),
@@ -274,9 +299,11 @@ class HomeScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Transaksi terbaru',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              const Expanded(
+                child: Text(
+                  'Transaksi terbaru',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
               ),
               TextButton(onPressed: onSeeAll, child: const Text('Lihat semua')),
             ],
@@ -286,7 +313,8 @@ class HomeScreen extends StatelessWidget {
             EmptyState(
               icon: Icons.receipt_long_outlined,
               title: 'Belum ada transaksi',
-              message: 'Tekan + untuk mencatat transaksi pertama.',
+              actionLabel: 'Tambah transaksi',
+              onAction: onAddTransaction,
             ),
           for (final t in f.transactions.take(5))
             TransactionTile(
@@ -299,6 +327,57 @@ class HomeScreen extends StatelessWidget {
     }
 
     return Scaffold(body: SafeArea(child: body));
+  }
+}
+
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({
+    required this.width,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final double width;
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: width,
+      child: Material(
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: Theme.of(context).dividerColor),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 12),
+            child: Column(
+              children: [
+                Icon(icon, color: context.tealText),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

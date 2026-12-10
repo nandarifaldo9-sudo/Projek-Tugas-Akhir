@@ -22,7 +22,7 @@ class TransactionsScreen extends StatefulWidget {
 }
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
-  String _query = '';
+  final _searchController = TextEditingController();
   TxType? _filter; // null = semua
   DateTimeRange? _dateRange;
   int? _accountId;
@@ -32,6 +32,19 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   void initState() {
     super.initState();
     _accountId = widget.initialAccountId;
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearFilters() {
+    _dateRange = null;
+    _accountId = null;
+    _categoryId = null;
+    _filter = null;
   }
 
   void _openForm(AppTransaction t) {
@@ -317,12 +330,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                             ),
                           ),
                           onPressed: () {
-                            setState(() {
-                              _dateRange = null;
-                              _accountId = null;
-                              _categoryId = null;
-                              _filter = null;
-                            });
+                            setState(_clearFilters);
                             Navigator.pop(sheetContext);
                           },
                           child: const Text('Hapus filter'),
@@ -395,7 +403,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   Widget build(BuildContext context) {
     final f = context.watch<FinanceProvider>();
     final scheme = Theme.of(context).colorScheme;
-    final q = _query.trim().toLowerCase();
+    final q = _searchController.text.trim().toLowerCase();
     final accountId = f.accounts.any((a) => a.id == _accountId)
         ? _accountId
         : null;
@@ -406,7 +414,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
     final list = f.transactions.where((t) {
       if (_filter != null && t.type != _filter) return false;
-      if (accountId != null && t.accountId != accountId) return false;
+      if (accountId != null &&
+          t.accountId != accountId &&
+          !(t.type == TxType.transfer && t.toAccountId == accountId)) {
+        return false;
+      }
       if (categoryId != null && t.categoryId != categoryId) return false;
       if (_dateRange != null) {
         final date = DateTime(t.date.year, t.date.month, t.date.day);
@@ -453,117 +465,166 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: TextField(
-              decoration: appInput(
-                null,
-                hint: 'Cari transaksi',
-                prefixIcon: const Icon(Icons.search),
-              ),
-              onChanged: (v) => setState(() => _query = v),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
+      body: CustomScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
               children: [
-                Expanded(child: _chip('Semua', null)),
-                const SizedBox(width: 8),
-                Expanded(child: _chip('Keluar', TxType.expense)),
-                const SizedBox(width: 8),
-                Expanded(child: _chip('Masuk', TxType.income)),
-                const SizedBox(width: 8),
-                Expanded(child: _chip('Transfer', TxType.transfer)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: TextField(
+                    controller: _searchController,
+                    textInputAction: TextInputAction.search,
+                    decoration: appInput(
+                      null,
+                      hint: 'Cari transaksi',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _searchController.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: tr('Hapus pencarian'),
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () =>
+                                  setState(_searchController.clear),
+                            ),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(child: _chip('Semua', null)),
+                      const SizedBox(width: 8),
+                      Expanded(child: _chip('Keluar', TxType.expense)),
+                      const SizedBox(width: 8),
+                      Expanded(child: _chip('Masuk', TxType.income)),
+                      const SizedBox(width: 8),
+                      Expanded(child: _chip('Transfer', TxType.transfer)),
+                    ],
+                  ),
+                ),
+                if (activeFilterCount > 0)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        if (_filter != null)
+                          InputChip(
+                            label: Text(switch (_filter!) {
+                              TxType.income => 'Masuk',
+                              TxType.expense => 'Keluar',
+                              TxType.transfer => 'Transfer',
+                            }),
+                            onDeleted: () => setState(() => _filter = null),
+                          ),
+                        if (_accountId != null)
+                          InputChip(
+                            label: Text(
+                              f.accountName(accountId),
+                              translate: false,
+                            ),
+                            onDeleted: () => setState(() => _accountId = null),
+                          ),
+                        if (_categoryId != null)
+                          InputChip(
+                            label: Text(
+                              f.categoryName(categoryId),
+                              translate: false,
+                            ),
+                            onDeleted: () => setState(() => _categoryId = null),
+                          ),
+                        if (_dateRange != null)
+                          InputChip(
+                            label: Text(
+                              '${tanggal(_dateRange!.start)} – '
+                              '${tanggal(_dateRange!.end)}',
+                            ),
+                            onDeleted: () => setState(() => _dateRange = null),
+                          ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
-          if (activeFilterCount > 0)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  if (_filter != null)
-                    InputChip(
-                      label: Text(switch (_filter!) {
-                        TxType.income => 'Masuk',
-                        TxType.expense => 'Keluar',
-                        TxType.transfer => 'Transfer',
-                      }),
-                      onDeleted: () => setState(() => _filter = null),
-                    ),
-                  if (_accountId != null)
-                    InputChip(
-                      label: Text(f.accountName(accountId), translate: false),
-                      onDeleted: () => setState(() => _accountId = null),
-                    ),
-                  if (_categoryId != null)
-                    InputChip(
-                      label: Text(f.categoryName(categoryId), translate: false),
-                      onDeleted: () => setState(() => _categoryId = null),
-                    ),
-                  if (_dateRange != null)
-                    InputChip(
-                      label: Text(
-                        '${tanggal(_dateRange!.start)} – '
-                        '${tanggal(_dateRange!.end)}',
+          if (list.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyState(
+                icon: f.transactions.isEmpty
+                    ? Icons.receipt_long_outlined
+                    : Icons.search_off_rounded,
+                title: f.transactions.isEmpty
+                    ? 'Belum ada transaksi'
+                    : 'Tidak ada yang cocok',
+                actionLabel: f.transactions.isEmpty
+                    ? 'Tambah transaksi'
+                    : 'Tampilkan semua transaksi',
+                actionIcon: f.transactions.isEmpty
+                    ? Icons.add_rounded
+                    : Icons.filter_alt_off_outlined,
+                onAction: () {
+                  FocusScope.of(context).unfocus();
+                  if (f.transactions.isEmpty) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AddTransactionScreen(),
                       ),
-                      onDeleted: () => setState(() => _dateRange = null),
-                    ),
-                ],
+                    );
+                  } else {
+                    setState(() {
+                      _searchController.clear();
+                      _clearFilters();
+                    });
+                  }
+                },
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+              sliver: SliverList.builder(
+                itemCount: list.length,
+                itemBuilder: (context, index) {
+                  final transaction = list[index];
+                  final showDate =
+                      index == 0 || list[index - 1].date != transaction.date;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (showDate)
+                        _DaySummary(
+                          date: transaction.date,
+                          transactions:
+                              transactionsByDay[dateKey(transaction.date)]!,
+                        ),
+                      Dismissible(
+                        key: ValueKey('transaction_${transaction.id}'),
+                        direction: DismissDirection.endToStart,
+                        confirmDismiss: (_) =>
+                            _deleteTransaction(f, transaction),
+                        background: _dismissBackground(context),
+                        secondaryBackground: _dismissBackground(context),
+                        child: TransactionTile(
+                          t: transaction,
+                          onTap: () => _openForm(transaction),
+                          onLongPress: () => _deleteTransaction(f, transaction),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
-          Expanded(
-            child: list.isEmpty
-                ? EmptyState(
-                    icon: Icons.receipt_long_outlined,
-                    title: f.transactions.isEmpty
-                        ? 'Belum ada transaksi'
-                        : 'Tidak ada yang cocok',
-                    message: f.transactions.isEmpty
-                        ? 'Tekan + untuk mencatat transaksi.'
-                        : 'Coba ubah kata kunci atau filter.',
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                    itemCount: list.length,
-                    itemBuilder: (context, index) {
-                      final transaction = list[index];
-                      final showDate =
-                          index == 0 ||
-                          list[index - 1].date != transaction.date;
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (showDate)
-                            _DaySummary(
-                              date: transaction.date,
-                              transactions:
-                                  transactionsByDay[dateKey(transaction.date)]!,
-                            ),
-                          Dismissible(
-                            key: ValueKey('transaction_${transaction.id}'),
-                            direction: DismissDirection.endToStart,
-                            confirmDismiss: (_) =>
-                                _deleteTransaction(f, transaction),
-                            background: _dismissBackground(context),
-                            secondaryBackground: _dismissBackground(context),
-                            child: TransactionTile(
-                              t: transaction,
-                              onTap: () => _openForm(transaction),
-                              onLongPress: () =>
-                                  _deleteTransaction(f, transaction),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-          ),
         ],
       ),
     );

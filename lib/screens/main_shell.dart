@@ -96,6 +96,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     });
     final screens = <Widget>[
       HomeScreen(
+        onAddTransaction: _openAddForm,
         onSeeAll: () => setState(() => _index = 1),
         onOpenTarget: () => setState(() => _index = 3),
       ),
@@ -107,27 +108,14 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
     return Scaffold(
       body: IndexedStack(index: _index, children: screens),
-      floatingActionButton: AnimatedScale(
-        scale: _index <= 1 ? 1 : 0,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        child: ExcludeSemantics(
-          excluding: _index > 1,
-          child: AnimatedOpacity(
-            opacity: _index <= 1 ? 1 : 0,
-            duration: const Duration(milliseconds: 180),
-            child: IgnorePointer(
-              ignoring: _index > 1,
-              child: FloatingActionButton(
-                onPressed: _openAddForm,
-                tooltip: tr('Tambah transaksi'),
-                heroTag: 'add_transaction',
-                child: const Icon(Icons.add),
-              ),
-            ),
-          ),
-        ),
-      ),
+      floatingActionButton: _index == 1
+          ? FloatingActionButton(
+              onPressed: _openAddForm,
+              tooltip: tr('Tambah transaksi'),
+              heroTag: 'add_transaction',
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),

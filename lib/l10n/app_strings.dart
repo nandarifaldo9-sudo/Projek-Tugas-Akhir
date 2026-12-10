@@ -294,6 +294,8 @@ const Map<String, String> _en = {
   'Nama': 'Name',
   'Nama (opsional)': 'Name (optional)',
   'Tambah transaksi': 'Add transaction',
+  'Hapus pencarian': 'Clear search',
+  'Tampilkan semua transaksi': 'Show all transactions',
   'Selamat pagi': 'Good morning',
   'Selamat siang': 'Good afternoon',
   'Selamat sore': 'Good evening',

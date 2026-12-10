@@ -12,6 +12,7 @@ class BalanceCard extends StatelessWidget {
     this.hidden = false,
     this.onToggleHidden,
     this.onAccountTap,
+    required this.onAddTransaction,
   });
 
   final int total;
@@ -19,6 +20,7 @@ class BalanceCard extends StatelessWidget {
   final bool hidden;
   final VoidCallback? onToggleHidden;
   final ValueChanged<String>? onAccountTap;
+  final VoidCallback onAddTransaction;
 
   String _money(int value) => hidden ? 'Rp ••••••' : rupiah(value);
 
@@ -26,14 +28,14 @@ class BalanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.all(20),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: dark
-              ? const [Color(0xFF20344C), Color(0xFF285A69)]
-              : const [Color(0xFF142D4E), Color(0xFF176B72)],
+              ? const [Color(0xFF173742), Color(0xFF205A58)]
+              : const [Color(0xFF112E41), Color(0xFF10635F)],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: dark
@@ -46,85 +48,114 @@ class BalanceCard extends StatelessWidget {
                 ),
               ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Total saldo',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+          for (final diameter in [128.0, 188.0, 248.0])
+            Positioned(
+              right: 10 - diameter / 2,
+              top: 55 - diameter / 2,
+              child: IgnorePointer(
+                child: Container(
+                  width: diameter,
+                  height: diameter,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0x20AAEEE0)),
                   ),
                 ),
               ),
-              if (onToggleHidden != null)
-                IconButton(
-                  onPressed: onToggleHidden,
-                  tooltip: hidden
-                      ? tr('Tampilkan saldo')
-                      : tr('Sembunyikan saldo'),
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(
-                    hidden
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    color: Colors.white,
-                    size: 20,
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.account_balance_wallet_outlined,
+                      size: 18,
+                      color: Color(0xFFAAE9DB),
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Total saldo',
+                        style: TextStyle(
+                          color: Color(0xFFDBF4EE),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    if (onToggleHidden != null)
+                      IconButton(
+                        onPressed: onToggleHidden,
+                        tooltip: hidden
+                            ? tr('Tampilkan saldo')
+                            : tr('Sembunyikan saldo'),
+                        icon: Icon(
+                          hidden
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                  ],
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _money(total),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 36,
+                      letterSpacing: -1.2,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                  color: Color(0x22FFFFFF),
-                  shape: BoxShape.circle,
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: onAddTransaction,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFBCF3DE),
+                    foregroundColor: const Color(0xFF123C37),
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    shape: const StadiumBorder(),
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                  label: const Text('Tambah transaksi'),
                 ),
-                child: const Icon(
-                  Icons.account_balance_wallet_outlined,
-                  color: Colors.white,
-                  size: 19,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _money(total),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 32,
-                fontWeight: FontWeight.w700,
-              ),
+                if (accounts.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  const Divider(color: Color(0x40FFFFFF)),
+                  const SizedBox(height: 4),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final account in accounts)
+                          _AccountChip(
+                            account.key,
+                            _money(account.value),
+                            onTap: onAccountTap == null
+                                ? null
+                                : () => onAccountTap!(account.key),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          if (accounts.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 40,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: accounts.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final account = accounts[index];
-                  return _AccountChip(
-                    account.key,
-                    _money(account.value),
-                    onTap: onAccountTap == null
-                        ? null
-                        : () => onAccountTap!(account.key),
-                  );
-                },
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -141,17 +172,30 @@ class _AccountChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0x1FFFFFFF),
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Text(
-            '$name  $balanceText',
-            translate: false,
-            style: const TextStyle(color: Colors.white, fontSize: 13),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Row(
+              children: [
+                Text(
+                  '$name  $balanceText',
+                  translate: false,
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                ),
+                if (onTap != null)
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: Color(0xFFAAE9DB),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

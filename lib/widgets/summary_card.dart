@@ -24,7 +24,7 @@ class SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AppCard(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -37,19 +37,20 @@ class SummaryCard extends StatelessWidget {
                 decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
                 child: Icon(icon, color: color, size: 19),
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: scheme.outlineVariant,
-                size: 18,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            label,
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-          ),
-          const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -57,7 +58,7 @@ class SummaryCard extends StatelessWidget {
               rupiah(amount),
               style: TextStyle(
                 color: scheme.onSurface,
-                fontSize: 16,
+                fontSize: 19,
                 fontWeight: FontWeight.w700,
               ),
             ),
