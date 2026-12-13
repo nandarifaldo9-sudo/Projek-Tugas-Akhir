@@ -242,6 +242,12 @@ final List<_Rule> _rules = [
 ];
 
 const Map<String, String> _en = {
+  'Pratinjau foto': 'Photo preview',
+  'Gunakan sebagai foto profil?': 'Use as your profile photo?',
+  'Foto hanya disimpan di perangkat ini.': 'Your photo stays on this device.',
+  'Gunakan foto': 'Use photo',
+  'Profil personal': 'Personal profile',
+  'Nama dan foto untuk profilmu': 'Your profile name and photo',
   // ── Umum
   'Batal': 'Cancel',
   'Hapus': 'Delete',
@@ -493,7 +499,8 @@ const Map<String, String> _en = {
   // ── Profil
   'Kelola': 'Manage',
   'Aplikasi': 'App',
-  'Simpan semua data ke berkas CSV': 'Save all data to a CSV file',
+  'Cadangkan data keuangan untuk dipulihkan':
+      'Back up financial data for recovery',
   'Gabungkan data dari berkas backup': 'Merge data from a backup file',
   'Kelola akun': 'Manage accounts',
   'Kelola kategori': 'Manage categories',
@@ -508,10 +515,17 @@ const Map<String, String> _en = {
   'Impor backup?': 'Import backup?',
   'Data akan digabung. Entri duplikat dilewati.':
       'Data will be merged. Duplicate entries are skipped.',
-  'Ekspor CSV': 'Export CSV',
-  'Ekspor transaksi ke CSV': 'Export transactions to CSV',
+  'Ekspor riwayat CSV': 'Export CSV history',
+  'Bagikan transaksi dan riwayat target': 'Share transactions and goal history',
   'Belum ada data untuk diekspor.': 'There is no data to export yet.',
   'Tentang Flowly': 'About Flowly',
+  'Keluar dari aplikasi': 'Log out',
+  'Keluar dari Flowly?': 'Log out of Flowly?',
+  'Kunci Flowly sekarang': 'Lock Flowly now',
+  'Aplikasi akan terkunci. Data tetap tersimpan di perangkat.':
+      'The app will lock. Your data stays on this device.',
+  'Gagal mengunci aplikasi. Coba lagi.': 'Could not lock the app. Try again.',
+  'Gagal membuka sesi. Coba lagi.': 'Could not unlock the session. Try again.',
   'Sesuaikan foto': 'Adjust photo',
   'Coba lagi': 'Try again',
   'Ganti kamera': 'Switch camera',
@@ -535,6 +549,8 @@ const Map<String, String> _en = {
   'Sembunyikan saldo beranda': 'Hide the Home balance',
   'Privasi': 'Privacy',
   'Kunci aplikasi': 'App lock',
+  'Kunci otomatis': 'Auto lock',
+  'Saat kembali ke aplikasi': 'When returning to the app',
   'Biometrik atau kunci layar': 'Biometrics or screen lock',
   'Waktu kunci otomatis': 'Auto-lock time',
   'Layar aman': 'Secure screen',

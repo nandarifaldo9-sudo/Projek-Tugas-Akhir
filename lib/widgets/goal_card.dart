@@ -55,7 +55,7 @@ class GoalCard extends StatelessWidget {
         elevation: Theme.of(context).brightness == Brightness.dark ? 0 : 1,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: scheme.outlineVariant),
         ),
         child: InkWell(

@@ -10,12 +10,15 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../l10n/translated_text.dart';
+import '../l10n/app_strings.dart';
+import 'profile_photo_review_screen.dart';
 import '../providers/finance_provider.dart';
 import '../providers/app_settings.dart';
 import '../services/export_service.dart';
 import '../services/backup_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
+import '../widgets/profile_avatar.dart';
 import '../widgets/grouped_list.dart';
 import 'accounts_screen.dart';
 import 'budget_screen.dart';
@@ -131,6 +134,35 @@ class ProfileScreen extends StatelessWidget {
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
+  Future<void> _logout(BuildContext context) async {
+    final settings = context.read<AppSettings>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Keluar dari Flowly?'),
+        content: const Text(
+          'Aplikasi akan terkunci. Data tetap tersimpan di perangkat.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Keluar dari aplikasi'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    if (!await settings.lockSession() && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal mengunci aplikasi. Coba lagi.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final f = context.watch<FinanceProvider>();
@@ -139,40 +171,46 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Profil')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
           GestureDetector(
             onTap: () => _editProfile(context),
             child: AppCard(
-            child: Row(
-              children: [
-                CircleAvatar(radius: 30, backgroundColor: AppColors.tealTint,
-                  backgroundImage: settings.profilePhotoPath != null ? FileImage(File(settings.profilePhotoPath!)) : null,
-                  child: settings.profilePhotoPath == null ? Text(settings.profileName.isEmpty ? 'F' : settings.profileName[0].toUpperCase(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.navy)) : null),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        settings.profileName.isEmpty ? 'Flowly' : settings.profileName,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${f.transactions.length} transaksi · Data di perangkat',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ],
+              child: Row(
+                children: [
+                  ProfileAvatar(
+                    name: settings.profileName,
+                    path: settings.profilePhotoPath,
                   ),
-                ),
-                const Icon(Icons.edit_outlined, size: 20),
-              ],
-            ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          settings.profileName.isEmpty
+                              ? 'Flowly'
+                              : settings.profileName,
+                          translate: false,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${f.transactions.length} transaksi · Data di perangkat',
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.edit_outlined, size: 20),
+                ],
+              ),
             ),
           ),
           const SectionHeader('Kelola'),
@@ -210,7 +248,7 @@ class ProfileScreen extends StatelessWidget {
               GroupedTile(
                 icon: Icons.file_upload_outlined,
                 title: 'Buat backup CSV',
-                subtitle: 'Simpan semua data ke berkas CSV',
+                subtitle: 'Cadangkan data keuangan untuk dipulihkan',
                 onTap: () => _exportBackup(context),
               ),
               GroupedTile(
@@ -221,8 +259,8 @@ class ProfileScreen extends StatelessWidget {
               ),
               GroupedTile(
                 icon: Icons.ios_share_rounded,
-                title: 'Ekspor CSV',
-                subtitle: 'Ekspor transaksi ke CSV',
+                title: 'Ekspor riwayat CSV',
+                subtitle: 'Bagikan transaksi dan riwayat target',
                 onTap: () => _export(context),
               ),
             ],
@@ -240,6 +278,12 @@ class ProfileScreen extends StatelessWidget {
                 icon: Icons.info_outline_rounded,
                 title: 'Tentang Flowly',
                 onTap: () => _showAbout(context),
+              ),
+              GroupedTile(
+                icon: Icons.logout_rounded,
+                title: 'Keluar dari aplikasi',
+                subtitle: 'Kunci Flowly sekarang',
+                onTap: () => _logout(context),
               ),
             ],
           ),
@@ -263,80 +307,129 @@ class ProfileScreen extends StatelessWidget {
         }
         if (image == null || !context.mounted) return;
 
-        final cropped = await ImageCropper().cropImage(
-          sourcePath: image.path,
-          maxWidth: 512,
-          maxHeight: 512,
-          compressQuality: 85,
-          aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-          uiSettings: [
-            AndroidUiSettings(
-              toolbarTitle: 'Sesuaikan foto',
-              lockAspectRatio: true,
-              initAspectRatio: CropAspectRatioPreset.square,
-              aspectRatioPresets: const [CropAspectRatioPreset.square],
+        final cropped = source == ImageSource.camera
+            ? null
+            : await ImageCropper().cropImage(
+                sourcePath: image.path,
+                maxWidth: 512,
+                maxHeight: 512,
+                compressQuality: 85,
+                aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+                uiSettings: [
+                  AndroidUiSettings(
+                    toolbarTitle: tr('Sesuaikan foto'),
+                    toolbarColor: AppColors.navy,
+                    toolbarWidgetColor: Colors.white,
+                    activeControlsWidgetColor: AppColors.teal,
+                    lockAspectRatio: true,
+                    initAspectRatio: CropAspectRatioPreset.square,
+                    aspectRatioPresets: const [CropAspectRatioPreset.square],
+                  ),
+                  IOSUiSettings(
+                    title: tr('Sesuaikan foto'),
+                    aspectRatioLockEnabled: true,
+                    aspectRatioPickerButtonHidden: true,
+                    resetAspectRatioEnabled: false,
+                    aspectRatioPresets: const [CropAspectRatioPreset.square],
+                  ),
+                ],
+              );
+        if (!context.mounted) return;
+        if (source == ImageSource.gallery) {
+          if (cropped == null) return;
+          final accepted = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(
+              builder: (_) => ProfilePhotoReviewScreen(path: cropped.path),
             ),
-            IOSUiSettings(
-              title: 'Sesuaikan foto',
-              aspectRatioLockEnabled: true,
-              aspectRatioPickerButtonHidden: true,
-              resetAspectRatioEnabled: false,
-              aspectRatioPresets: const [CropAspectRatioPreset.square],
-            ),
-          ],
-        );
-        if (cropped == null || !context.mounted) return;
+          );
+          if (accepted != true || !context.mounted) return;
+        }
 
         final dir = await getApplicationSupportDirectory();
         final path =
-            '${dir.path}/profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
-        await File(cropped.path).copy(path);
-        await settings.setProfilePhotoPath(path);
+            '${dir.path}/profile_${DateTime.now().millisecondsSinceEpoch}.${source == ImageSource.camera ? 'png' : 'jpg'}';
+        await File(cropped?.path ?? image.path).copy(path);
+        if (!await settings.setProfilePhotoPath(path)) {
+          await File(path).delete();
+          throw const FileSystemException('Failed to save profile photo');
+        }
+        if (source == ImageSource.camera) {
+          try {
+            await File(image.path).delete();
+          } on FileSystemException {
+            /* Already removed. */
+          }
+        }
       } on PlatformException catch (error) {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Gagal memproses foto: ${error.message ?? error.code}'),
+            content: Text(
+              'Gagal memproses foto: ${error.message ?? error.code}',
+            ),
           ),
         );
       } on Exception catch (error) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal memproses foto: $error')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Gagal memproses foto: $error')));
       }
     }
+
     final action = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Pilih dari galeri'),
-            onTap: () => Navigator.pop(ctx, 'gallery'),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              ProfileAvatar(
+                name: settings.profileName,
+                path: settings.profilePhotoPath,
+                radius: 42,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Profil personal',
+                style: Theme.of(ctx).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 4),
+              const Text('Nama dan foto untuk profilmu'),
+              const SizedBox(height: 20),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Pilih dari galeri'),
+                onTap: () => Navigator.pop(ctx, 'gallery'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Ambil foto'),
+                onTap: () => Navigator.pop(ctx, 'camera'),
+              ),
+              if (settings.profilePhotoPath != null)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline),
+                  title: const Text('Hapus foto'),
+                  onTap: () => Navigator.pop(ctx, 'delete'),
+                ),
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Ubah nama'),
+                onTap: () => Navigator.pop(ctx, 'name'),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.camera_alt_outlined),
-            title: const Text('Ambil foto'),
-            onTap: () => Navigator.pop(ctx, 'camera'),
-          ),
-          if (settings.profilePhotoPath != null)
-            ListTile(
-              leading: const Icon(Icons.delete_outline),
-              title: const Text('Hapus foto'),
-              onTap: () => Navigator.pop(ctx, 'delete'),
-            ),
-          ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title: const Text('Ubah nama'),
-            onTap: () => Navigator.pop(ctx, 'name'),
-          ),
-        ]),
+        ),
       ),
     );
     if (!context.mounted) return;
     if (action == 'gallery' || action == 'camera') {
-      await choose(action == 'gallery' ? ImageSource.gallery : ImageSource.camera);
+      await choose(
+        action == 'gallery' ? ImageSource.gallery : ImageSource.camera,
+      );
     }
     if (action == 'delete') await settings.setProfilePhotoPath(null);
     if (action == 'name' && context.mounted) {
@@ -359,8 +452,9 @@ class _ProfileNameDialog extends StatefulWidget {
 }
 
 class _ProfileNameDialogState extends State<_ProfileNameDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initialName);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialName,
+  );
 
   @override
   void dispose() {
@@ -383,9 +477,10 @@ class _ProfileNameDialogState extends State<_ProfileNameDialog> {
       maxLength: 30,
       autofocus: true,
       textCapitalization: TextCapitalization.words,
-      decoration: const InputDecoration(
-        hintText: 'Nama (opsional)',
-        prefixIcon: Icon(Icons.badge_outlined),
+      decoration: appInput(
+        'Nama',
+        hint: 'Nama (opsional)',
+        prefixIcon: const Icon(Icons.badge_outlined),
       ),
     ),
     actions: [

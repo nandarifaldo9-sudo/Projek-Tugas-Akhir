@@ -69,7 +69,7 @@ class TransactionTile extends StatelessWidget {
         color: scheme.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(
             color: dark ? const Color(0xFF394757) : AppColors.border,
           ),

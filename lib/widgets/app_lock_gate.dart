@@ -30,7 +30,6 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _unlock());
   }
 
   @override
@@ -56,17 +55,12 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
           _locked = true;
           _error = null;
         });
-        _unlock();
       }
     }
   }
 
   Future<void> _unlock() async {
     if (_authenticating || !mounted) return;
-    if (!context.read<AppSettings>().appLockEnabled) {
-      setState(() => _locked = false);
-      return;
-    }
     setState(() {
       _authenticating = true;
       _error = null;
@@ -77,6 +71,12 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
         biometricOnly: false,
       );
       if (mounted && authenticated) {
+        final saved = await context.read<AppSettings>().unlockSession();
+        if (!mounted) return;
+        if (!saved) {
+          setState(() => _error = 'Gagal membuka sesi. Coba lagi.');
+          return;
+        }
         setState(() {
           _locked = false;
           _authUnavailable = false;
@@ -97,28 +97,10 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _disableUnavailableLock() async {
-    final saved = await context.read<AppSettings>().setAppLockEnabled(false);
-    if (!mounted) return;
-    if (!saved) {
-      setState(() => _error = 'Pengaturan kunci gagal disimpan.');
-      return;
-    }
-    setState(() => _locked = false);
-  }
-
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    if (!settings.appLockEnabled) {
-      if (_locked) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) setState(() => _locked = false);
-        });
-      }
-      return widget.child;
-    }
-    if (!_locked) return widget.child;
+    if (!_locked && !settings.sessionLocked) return widget.child;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
@@ -156,9 +138,9 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                        settings.profileName.isEmpty
+                    settings.profileName.isEmpty
                         ? 'Selamat datang kembali'
-                            : 'Selamat datang kembali, ${settings.profileName}',
+                        : 'Selamat datang kembali, ${settings.profileName}',
                     style: Theme.of(context).textTheme.headlineSmall
                         ?.copyWith(fontWeight: FontWeight.w700),
                     textAlign: TextAlign.center,
@@ -222,7 +204,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : const Icon(Icons.fingerprint_rounded),
+                                : const Icon(Icons.lock_open_rounded),
                             label: Text(
                               _authenticating
                                   ? 'Menunggu verifikasi...'
@@ -230,13 +212,6 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                             ),
                           ),
                         ),
-                        if (_authUnavailable) ...[
-                          const SizedBox(height: 8),
-                          TextButton(
-                            onPressed: _disableUnavailableLock,
-                            child: const Text('Matikan kunci aplikasi'),
-                          ),
-                        ],
                       ],
                     ),
                   ),

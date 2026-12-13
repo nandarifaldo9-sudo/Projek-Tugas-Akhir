@@ -3,6 +3,31 @@ import 'package:projek_tugas_akhir/providers/app_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test(
+    'logout locks the next app session without clearing user settings',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'app_lock_enabled': false,
+        'profile_name': 'Aldo',
+      });
+      final preferences = await SharedPreferences.getInstance();
+      final settings = AppSettings(preferences);
+
+      expect(await settings.lockSession(), isTrue);
+      expect(settings.sessionLocked, isTrue);
+      settings.dispose();
+
+      final reopened = AppSettings(preferences);
+      expect(reopened.sessionLocked, isTrue);
+      expect(reopened.appLockEnabled, isFalse);
+      expect(reopened.profileName, 'Aldo');
+      expect(await reopened.unlockSession(), isTrue);
+      expect(reopened.sessionLocked, isFalse);
+      expect(preferences.containsKey('session_locked'), isFalse);
+      reopened.dispose();
+    },
+  );
+
   test('app lock state is persisted before notifying listeners', () async {
     SharedPreferences.setMockInitialValues({'app_lock_enabled': false});
     final preferences = await SharedPreferences.getInstance();

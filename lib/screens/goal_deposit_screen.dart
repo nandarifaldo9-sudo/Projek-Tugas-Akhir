@@ -133,7 +133,7 @@ class _GoalDepositScreenState extends State<GoalDepositScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
             AmountFormField(controller: _amountCtrl, label: 'Nominal setoran'),
             const SizedBox(height: 16),

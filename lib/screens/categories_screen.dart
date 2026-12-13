@@ -110,7 +110,7 @@ class CategoriesScreen extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           _section(context, f, 'Pengeluaran', TxType.expense),
           _section(context, f, 'Pemasukan', TxType.income),

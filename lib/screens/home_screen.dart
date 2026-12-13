@@ -87,7 +87,7 @@ class HomeScreen extends StatelessWidget {
       );
     } else {
       body = ListView(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         children: [
           Text(
             '${_greeting()}${settings.profileName.isEmpty ? '' : ', ${settings.profileName}'}',

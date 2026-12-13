@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'dart:io';
 
 import '../l10n/app_strings.dart';
@@ -9,6 +10,7 @@ class AppSettings extends ChangeNotifier {
   AppSettings(this._preferences)
     : _themeMode = _readThemeMode(_preferences),
       _appLockEnabled = _preferences.getBool(_lockKey) ?? true,
+      _sessionLocked = _preferences.getBool(_sessionLockedKey) ?? false,
       _hideBalance = _preferences.getBool(_hideBalanceKey) ?? false,
       _lockTimeoutSeconds = _readChoice(
         _preferences.getInt(_lockTimeoutKey),
@@ -30,6 +32,7 @@ class AppSettings extends ChangeNotifier {
 
   static const _themeKey = 'theme_mode';
   static const _lockKey = 'app_lock_enabled';
+  static const _sessionLockedKey = 'session_locked';
   static const _hideBalanceKey = 'hide_balance';
   static const _lockTimeoutKey = 'lock_timeout_seconds';
   static const _budgetWarnKey = 'budget_warn_percent';
@@ -46,6 +49,7 @@ class AppSettings extends ChangeNotifier {
   final SharedPreferences _preferences;
   ThemeMode _themeMode;
   bool _appLockEnabled;
+  bool _sessionLocked;
   bool _hideBalance;
   int _lockTimeoutSeconds;
   int _budgetWarnPercent;
@@ -59,6 +63,7 @@ class AppSettings extends ChangeNotifier {
 
   ThemeMode get themeMode => _themeMode;
   bool get appLockEnabled => _appLockEnabled;
+  bool get sessionLocked => _sessionLocked;
   bool get hideBalance => _hideBalance;
   int get lockTimeoutSeconds => _lockTimeoutSeconds;
   int get budgetWarnPercent => _budgetWarnPercent;
@@ -108,6 +113,22 @@ class AppSettings extends ChangeNotifier {
     final saved = await _preferences.setBool(_lockKey, enabled);
     if (!saved) return false;
     _appLockEnabled = enabled;
+    notifyListeners();
+    return true;
+  }
+
+  Future<bool> lockSession() async {
+    final saved = await _preferences.setBool(_sessionLockedKey, true);
+    if (!saved) return false;
+    _sessionLocked = true;
+    notifyListeners();
+    return true;
+  }
+
+  Future<bool> unlockSession() async {
+    final saved = await _preferences.remove(_sessionLockedKey);
+    if (!saved) return false;
+    _sessionLocked = false;
     notifyListeners();
     return true;
   }
@@ -207,7 +228,11 @@ class AppSettings extends ChangeNotifier {
     _profilePhotoPath = path;
     notifyListeners();
     if (oldPath != null && oldPath != path) {
-      try { await File(oldPath).delete(); } on FileSystemException { /* already removed */ }
+      try {
+        await File(oldPath).delete();
+      } on FileSystemException {
+        /* already removed */
+      }
     }
     return true;
   }
@@ -220,7 +245,11 @@ class AppSettings extends ChangeNotifier {
     _profilePhotoPath = null;
     notifyListeners();
     if (photo != null) {
-      try { await File(photo).delete(); } on FileSystemException { /* already removed */ }
+      try {
+        await File(photo).delete();
+      } on FileSystemException {
+        /* already removed */
+      }
     }
   }
 }

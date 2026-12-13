@@ -13,12 +13,12 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 24, 4, 12),
       child: Text(
         title,
         style: TextStyle(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
-          fontSize: 12.5,
+          fontSize: 13,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.4,
         ),
@@ -41,7 +41,7 @@ class GroupedCard extends StatelessWidget {
       color: Theme.of(context).colorScheme.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: border),
       ),
       child: Column(
@@ -85,7 +85,7 @@ class GroupedTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: Row(
           children: [
             IconBadge(
@@ -100,7 +100,7 @@ class GroupedTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: titleColor,
@@ -115,7 +115,7 @@ class GroupedTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: scheme.onSurfaceVariant,
-                        fontSize: 12.5,
+                        fontSize: 13,
                       ),
                     ),
                   ],

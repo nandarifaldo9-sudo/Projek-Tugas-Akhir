@@ -93,7 +93,7 @@ class _GoalWithdrawalScreenState extends State<GoalWithdrawalScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
             Text(
               'Saldo target tersedia ${rupiah(finance.savedFor(widget.goal.id!))}',

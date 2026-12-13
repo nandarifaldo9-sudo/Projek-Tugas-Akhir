@@ -85,7 +85,7 @@ class RecurringScreen extends StatelessWidget {
               ),
             )
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
               children: [
                 for (final rule in finance.recurringRules)
                   Padding(
@@ -266,7 +266,7 @@ class _RecurringRuleFormScreenState extends State<RecurringRuleFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
             SegmentedButton<TxType>(
               showSelectedIcon: false,

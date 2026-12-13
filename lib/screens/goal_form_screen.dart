@@ -98,7 +98,7 @@ class _GoalFormScreenState extends State<GoalFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
             TextFormField(
               controller: _nameCtrl,

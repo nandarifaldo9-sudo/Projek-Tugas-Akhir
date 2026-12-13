@@ -174,7 +174,12 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          48 + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         children: [
           AppCard(
             child: Row(
@@ -256,8 +261,8 @@ class SettingsScreen extends StatelessWidget {
               color: AppColors.navy,
               tint: AppColors.tealTint,
             ),
-            title: 'Kunci aplikasi',
-            subtitle: 'Biometrik atau kunci layar',
+            title: 'Kunci otomatis',
+            subtitle: 'Saat kembali ke aplikasi',
             trailing: Switch(
               value: settings.appLockEnabled,
               onChanged: (value) => _toggleLock(context, settings, value),

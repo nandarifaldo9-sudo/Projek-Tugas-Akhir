@@ -62,7 +62,7 @@ class AccountsScreen extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
           for (final a in f.accounts)
             ListCard(

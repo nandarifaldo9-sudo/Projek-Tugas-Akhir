@@ -52,7 +52,7 @@ class TargetScreen extends StatelessWidget {
               ),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
               children: [
                 AppCard(
                   child: Column(

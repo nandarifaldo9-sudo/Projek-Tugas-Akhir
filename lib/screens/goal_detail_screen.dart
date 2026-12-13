@@ -86,7 +86,7 @@ class GoalDetailScreen extends StatelessWidget {
     final confirmed = await confirmAction(
       context,
       title: 'Batalkan penarikan?',
-      message:       'Penarikan ini dihapus dan saldo target dipulihkan.',
+      message: 'Penarikan ini dihapus dan saldo target dipulihkan.',
     );
     if (!confirmed) return;
     final error = await finance.deleteWithdrawal(withdrawal.id!);

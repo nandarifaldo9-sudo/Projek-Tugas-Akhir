@@ -26,7 +26,10 @@ class IconBadge extends StatelessWidget {
     return Container(
       width: 40,
       height: 40,
-      decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Icon(icon, color: iconColor, size: 20),
     );
   }
@@ -64,7 +67,7 @@ class ListCard extends StatelessWidget {
         color: Theme.of(context).colorScheme.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(
             color: dark ? const Color(0xFF394757) : AppColors.border,
           ),
@@ -72,7 +75,7 @@ class ListCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
                 leading,
@@ -84,7 +87,7 @@ class ListCard extends StatelessWidget {
                       Text(
                         title,
                         translate: translateTitle,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: titleColor,
@@ -96,7 +99,7 @@ class ListCard extends StatelessWidget {
                         Text(
                           subtitle!,
                           translate: translateSubtitle,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: Theme.of(context)

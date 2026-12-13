@@ -66,7 +66,7 @@ class BudgetScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Anggaran bulanan')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 12),

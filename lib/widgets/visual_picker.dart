@@ -86,7 +86,8 @@ class VisualPicker extends StatelessWidget {
               Semantics(
                 button: true,
                 selected: color.toARGB32() == selectedColor,
-                label: '${tr('Pilih warna')} ${color.toARGB32().toRadixString(16)}',
+                label:
+                    '${tr('Pilih warna')} ${color.toARGB32().toRadixString(16)}',
                 child: InkWell(
                   onTap: () => onColorSelected(color.toARGB32()),
                   customBorder: const CircleBorder(),

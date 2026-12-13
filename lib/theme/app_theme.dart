@@ -7,7 +7,7 @@ class AppColors {
 
   static const navy = Color(0xFF142D4E); // primary
   static const teal = Color(0xFF20B8A6); // aksen, tombol aksi
-  static const background = Color(0xFFF5F7FA);
+  static const background = Color(0xFFF4F7FA);
   static const surface = Color(0xFFFFFFFF);
   static const income = Color(0xFF16A36A);
   static const expense = Color(0xFFE45B64);
@@ -109,7 +109,38 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: scheme.brightness,
-      colorScheme: scheme,
+      colorScheme: scheme.copyWith(
+        outlineVariant: t.border,
+        onSurfaceVariant: t.muted,
+      ),
+      textTheme: TextTheme(
+        headlineSmall: TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          color: t.ink,
+          height: 1.2,
+        ),
+        titleLarge: TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          color: t.ink,
+          height: 1.3,
+        ),
+        titleMedium: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: t.ink,
+          height: 1.35,
+        ),
+        titleSmall: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: t.ink,
+        ),
+        bodyLarge: TextStyle(fontSize: 16, color: t.ink, height: 1.5),
+        bodyMedium: TextStyle(fontSize: 14, color: t.muted, height: 1.45),
+        bodySmall: TextStyle(fontSize: 12, color: t.muted, height: 1.4),
+      ),
       fontFamily: 'Inter',
       scaffoldBackgroundColor: t.background,
       dividerColor: t.border,
@@ -119,7 +150,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: t.background,
@@ -128,6 +159,8 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        toolbarHeight: 64,
+        titleSpacing: 20,
         titleTextStyle: TextStyle(
           fontFamily: 'Inter',
           fontSize: 20,
@@ -139,7 +172,17 @@ class AppTheme {
         backgroundColor: AppColors.teal,
         foregroundColor: AppColors.navy,
         elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      listTileTheme: ListTileThemeData(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        iconColor: scheme.primary,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: t.ink,
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: t.surface,
@@ -213,6 +256,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: t.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 18,
+        ),
         labelStyle: TextStyle(color: t.muted),
         hintStyle: TextStyle(color: t.muted),
         border: outline(t.border),
@@ -347,7 +394,7 @@ InputDecoration appInput(
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
     filled: true,
     border: border(AppColors.border),
-    enabledBorder: border(AppColors.border),
+    // Inherit the theme border so dark mode uses the correct contrast.
     focusedBorder: border(AppColors.teal, 2),
     errorBorder: border(AppColors.expense),
     focusedErrorBorder: border(AppColors.expense, 2),
