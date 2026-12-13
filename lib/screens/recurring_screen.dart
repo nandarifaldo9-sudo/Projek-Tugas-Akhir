@@ -238,7 +238,9 @@ class _RecurringRuleFormScreenState extends State<RecurringRuleFormScreen> {
         frequency: _frequency,
         startDate: rule?.startDate ?? _nextDate,
         nextDate: _nextDate,
-        dayOfMonth: _nextDate.day,
+        dayOfMonth: rule != null && dateKey(_nextDate) == dateKey(rule.nextDate)
+            ? rule.dayOfMonth
+            : _nextDate.day,
         note: _noteController.text.trim(),
         enabled: rule?.enabled ?? true,
       ),

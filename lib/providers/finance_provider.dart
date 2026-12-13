@@ -53,6 +53,7 @@ class FinanceProvider extends ChangeNotifier {
   bool loading = true;
   String? error;
   String? _budgetWarningError;
+  bool _processingDueRecurring = false;
 
   Future<void> load() async {
     String? demoCleanupError;
@@ -118,6 +119,21 @@ class FinanceProvider extends ChangeNotifier {
   /// Memicu layar menghitung ulang bagian yang bergantung pada jam
   /// (sapaan, "bulan ini"). Dipanggil saat jam atau tanggal berganti.
   void refreshClock() => notifyListeners();
+
+  Future<void> processDueRecurring({DateTime? throughDate}) async {
+    if (_processingDueRecurring) return;
+    _processingDueRecurring = true;
+    try {
+      await _db.materializeDueRecurring(throughDate ?? DateTime.now());
+      await _refresh(recurringRules: true, transactions: true);
+      await _checkBudgetWarnings();
+    } on DatabaseException {
+      error = 'Gagal memproses transaksi berulang.';
+      notifyListeners();
+    } finally {
+      _processingDueRecurring = false;
+    }
+  }
 
   // ---------- Transaksi ----------
 
@@ -230,6 +246,26 @@ class FinanceProvider extends ChangeNotifier {
     }
     await _refresh(accounts: true);
     return null;
+  }
+
+  Future<bool> adoptBackupInitialBalance(Account account, int amount) async {
+    if (account.id == null ||
+        account.initialBalance != 0 ||
+        amount == 0 ||
+        !const {'Tunai', 'Bank'}.contains(account.name)) {
+      return false;
+    }
+    try {
+      if (await _db.isAccountUsed(account.id!)) return false;
+      final count = await _db.updateAccount(
+        Account(id: account.id, name: account.name, initialBalance: amount),
+      );
+      if (count == 0) return false;
+    } on DatabaseException {
+      return false;
+    }
+    await _refresh(accounts: true);
+    return true;
   }
 
   Future<String?> deleteAccount(int id) async {

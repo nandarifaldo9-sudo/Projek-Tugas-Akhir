@@ -218,7 +218,17 @@ class BackupService {
           if (accountField.isEmpty || initialBalance == null) {
             skipped++;
           } else if (finance.accounts.any((a) => a.name == accountField)) {
-            skipped++;
+            final account = finance.accounts.firstWhere(
+              (a) => a.name == accountField,
+            );
+            if (await finance.adoptBackupInitialBalance(
+              account,
+              initialBalance,
+            )) {
+              imported++;
+            } else {
+              skipped++;
+            }
           } else {
             final error = await finance.saveAccount(
               Account(name: accountField, initialBalance: initialBalance),

@@ -54,8 +54,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void _checkClock() {
     final key = _hourKey();
     if (key != _lastClock) {
+      final previous = _lastClock;
       _lastClock = key;
-      context.read<FinanceProvider>().refreshClock();
+      final finance = context.read<FinanceProvider>();
+      finance.refreshClock();
+      if (key.year != previous.year ||
+          key.month != previous.month ||
+          key.day != previous.day) {
+        unawaited(finance.processDueRecurring());
+      }
     }
   }
 

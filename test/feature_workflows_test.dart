@@ -118,6 +118,38 @@ void main() {
   });
 
   test(
+    'refreshing due rules updates transactions without restarting',
+    () async {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final category = finance.categories.firstWhere(
+        (item) => item.type == TxType.expense,
+      );
+      final account = finance.accounts.first;
+      await helper.saveRecurringRule(
+        RecurringRule(
+          type: TxType.expense,
+          amount: 125,
+          accountId: account.id!,
+          categoryId: category.id,
+          frequency: RecurrenceFrequency.daily,
+          startDate: today,
+          nextDate: today,
+          dayOfMonth: today.day,
+        ),
+      );
+
+      await finance.processDueRecurring(throughDate: today);
+
+      expect(finance.transactions, hasLength(1));
+      expect(
+        finance.recurringRules.single.nextDate,
+        today.add(const Duration(days: 1)),
+      );
+    },
+  );
+
+  test(
     'recurring rule and due occurrences roll back together on failure',
     () async {
       final database = await helper.database;
@@ -746,6 +778,49 @@ void main() {
       expect(secondImport.imported, 0);
       expect(target.transactions, hasLength(1));
       expect(target.deposits, hasLength(1));
+    },
+  );
+
+  test(
+    'backup restores the opening balance of an unused default account',
+    () async {
+      final sourceAccount = finance.accounts.firstWhere(
+        (account) => account.name == 'Tunai',
+      );
+      expect(
+        await finance.saveAccount(
+          Account(
+            id: sourceAccount.id,
+            name: sourceAccount.name,
+            initialBalance: 500000,
+          ),
+        ),
+        isNull,
+      );
+      final csv = BackupService.buildCsv(finance);
+      final targetPath = path.join(
+        await factory.getDatabasesPath(),
+        'flowly_balance_restore_${DateTime.now().microsecondsSinceEpoch}.db',
+      );
+      final target = FinanceProvider(
+        database: DatabaseHelper(factory: factory, databasePath: targetPath),
+      );
+      addTearDown(() async {
+        target.dispose();
+        await factory.deleteDatabase(targetPath);
+      });
+      await target.load();
+
+      await BackupService.importCsv(target, csv);
+      expect(
+        target.accounts.firstWhere((a) => a.name == 'Tunai').initialBalance,
+        500000,
+      );
+      expect(target.totalBalance, 500000);
+
+      final repeated = await BackupService.importCsv(target, csv);
+      expect(repeated.imported, 0);
+      expect(target.totalBalance, 500000);
     },
   );
 }
