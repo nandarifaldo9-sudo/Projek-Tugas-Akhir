@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/amount_form_field.dart';
+import '../widgets/app_card.dart';
 import '../widgets/list_card.dart';
 import '../widgets/undo_snack_bar.dart';
 
@@ -64,6 +65,24 @@ class AccountsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
+          AppCard(
+            child: Row(
+              children: [
+                Icon(
+                  Icons.account_balance_wallet_outlined,
+                  color: scheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Saldo dihitung otomatis dari transaksi dan dana target.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           for (final a in f.accounts)
             ListCard(
               leading: const IconBadge(
@@ -82,13 +101,6 @@ class AccountsScreen extends StatelessWidget {
               ),
               onTap: () => _openDialog(context, a),
             ),
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              'Saldo dihitung otomatis dari transaksi dan dana target.',
-              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
-            ),
-          ),
         ],
       ),
     );
@@ -161,12 +173,15 @@ class _AccountDialogState extends State<_AccountDialog> {
     final isEdit = widget.existing != null;
 
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      constraints: const BoxConstraints(maxWidth: 420),
       title: Text(isEdit ? 'Ubah akun' : 'Tambah akun'),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextFormField(
                 controller: _nameCtrl,

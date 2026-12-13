@@ -10,6 +10,7 @@ import '../theme/category_visuals.dart';
 import '../utils/date_picker.dart';
 import '../utils/format.dart';
 import '../widgets/amount_form_field.dart';
+import '../widgets/app_card.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/visual_picker.dart';
 
@@ -100,44 +101,79 @@ class _GoalFormScreenState extends State<GoalFormScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
-            TextFormField(
-              controller: _nameCtrl,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: appInput('Nama target', hint: 'Contoh: Laptop baru'),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Nama target wajib diisi'
-                  : null,
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _isEdit ? 'Ubah Target' : 'Target Baru',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _nameCtrl,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: appInput(
+                      'Nama target',
+                      hint: 'Contoh: Laptop baru',
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Nama target wajib diisi'
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                  AmountFormField(
+                    controller: _amountCtrl,
+                    label: 'Nominal target',
+                  ),
+                  const SizedBox(height: 16),
+                  InkWell(
+                    onTap: _pickDate,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InputDecorator(
+                      decoration: appInput(
+                        'Tanggal target (opsional)',
+                        suffixIcon: _targetDate == null
+                            ? const Icon(
+                                Icons.calendar_today_outlined,
+                                size: 20,
+                              )
+                            : IconButton(
+                                icon: const Icon(Icons.close_rounded, size: 20),
+                                tooltip: tr('Hapus tanggal'),
+                                onPressed: () =>
+                                    setState(() => _targetDate = null),
+                              ),
+                      ),
+                      child: Text(
+                        _targetDate == null
+                            ? 'Tanpa batas waktu'
+                            : tanggal(_targetDate!),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
-            VisualPicker(
-              icons: goalIconOptions,
-              selectedIcon: _iconKey,
-              selectedColor: _colorValue,
-              onIconSelected: (value) => setState(() => _iconKey = value),
-              onColorSelected: (value) => setState(() => _colorValue = value),
-            ),
-            const SizedBox(height: 16),
-            AmountFormField(controller: _amountCtrl, label: 'Nominal target'),
-            const SizedBox(height: 16),
-            InkWell(
-              onTap: _pickDate,
-              borderRadius: BorderRadius.circular(12),
-              child: InputDecorator(
-                decoration: appInput(
-                  'Tanggal target (opsional)',
-                  suffixIcon: _targetDate == null
-                      ? const Icon(Icons.calendar_today_outlined, size: 20)
-                      : IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 20),
-                          tooltip: tr('Hapus tanggal'),
-                          onPressed: () => setState(() => _targetDate = null),
-                        ),
-                ),
-                child: Text(
-                  _targetDate == null
-                      ? 'Tanpa batas waktu'
-                      : tanggal(_targetDate!),
-                ),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Ikon dan warna',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  VisualPicker(
+                    icons: goalIconOptions,
+                    selectedIcon: _iconKey,
+                    selectedColor: _colorValue,
+                    onIconSelected: (value) => setState(() => _iconKey = value),
+                    onColorSelected: (value) =>
+                        setState(() => _colorValue = value),
+                  ),
+                ],
               ),
             ),
           ],

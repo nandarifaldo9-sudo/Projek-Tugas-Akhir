@@ -68,14 +68,25 @@ class BudgetScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              'Peringatan muncul sekali per kategori tiap bulan saat '
-              'pengeluaran mencapai ${finance.budgetWarnPercent}% anggaran.',
-              style: TextStyle(color: scheme.onSurfaceVariant),
+          AppCard(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.notifications_active_outlined,
+                  color: scheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Peringatan muncul sekali per kategori tiap bulan saat pengeluaran mencapai ${finance.budgetWarnPercent}% anggaran.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
+              ],
             ),
           ),
+          const SizedBox(height: 16),
           for (final category in categories)
             _BudgetCard(
               category: category,
@@ -127,6 +138,8 @@ class _BudgetEditorDialogState extends State<_BudgetEditorDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      constraints: const BoxConstraints(maxWidth: 420),
       title: Text(
         widget.currentAmount == 0 ? 'Atur anggaran' : 'Ubah anggaran',
       ),
@@ -204,10 +217,7 @@ class _BudgetCard extends StatelessWidget {
                   child: Text(
                     category.name,
                     translate: false,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
                 if (limit > 0)

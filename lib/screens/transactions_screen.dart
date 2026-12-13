@@ -8,6 +8,7 @@ import '../providers/finance_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/app_card.dart';
 import '../widgets/transaction_tile.dart';
 import '../widgets/undo_snack_bar.dart';
 import 'add_transaction_screen.dart';
@@ -125,197 +126,220 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Text(
-                    'Tanggal',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Theme.of(context)
-                                .colorScheme
-                                .onSurface,
-                            minimumSize: const Size.fromHeight(48),
-                            side: BorderSide(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .outlineVariant,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () {
-                            final now = DateTime.now();
-                            setSheetState(() {
-                              dateRange = DateTimeRange(
-                                start: DateTime(now.year, now.month),
-                                end: DateTime(now.year, now.month + 1, 0),
-                              );
-                            });
-                          },
-                          icon: const Icon(Icons.calendar_month_outlined),
-                          label: const Text(
-                            'Bulan ini',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Theme.of(context)
-                                .colorScheme
-                                .onSurface,
-                            minimumSize: const Size.fromHeight(48),
-                            side: BorderSide(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .outlineVariant,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () async {
-                            final picked = await showDateRangePicker(
-                              context: context,
-                              firstDate: DateTime(2020),
-                              lastDate: DateTime(2100),
-                              initialDateRange: dateRange,
-                            );
-                            if (picked != null && context.mounted) {
-                              setSheetState(() => dateRange = picked);
-                            }
-                          },
-                          icon: const Icon(Icons.date_range_outlined),
-                          label: const Text(
-                            'Pilih rentang',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outlineVariant,
-                      ),
-                    ),
-                    child: Row(
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: const BoxDecoration(
-                            color: AppColors.tealTint,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.event_outlined,
-                            size: 19,
-                            color: AppColors.teal,
+                        Text(
+                          'Tanggal',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            dateRange == null
-                                ? 'Semua tanggal'
-                                : '${tanggal(dateRange!.start)} – '
-                                      '${tanggal(dateRange!.end)}',
-                            style: TextStyle(
-                              color: dateRange == null
-                                  ? Theme.of(context)
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                  minimumSize: const Size.fromHeight(48),
+                                  side: BorderSide(
+                                    color: Theme.of(context)
                                         .colorScheme
-                                        .onSurfaceVariant
-                                  : Theme.of(context).colorScheme.onSurface,
-                              fontSize: 13,
-                              fontWeight: dateRange == null
-                                  ? FontWeight.w400
-                                  : FontWeight.w600,
+                                        .outlineVariant,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                onPressed: () {
+                                  final now = DateTime.now();
+                                  setSheetState(() {
+                                    dateRange = DateTimeRange(
+                                      start: DateTime(now.year, now.month),
+                                      end: DateTime(now.year, now.month + 1, 0),
+                                    );
+                                  });
+                                },
+                                icon: const Icon(Icons.calendar_month_outlined),
+                                label: const Text(
+                                  'Bulan ini',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                  minimumSize: const Size.fromHeight(48),
+                                  side: BorderSide(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .outlineVariant,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                onPressed: () async {
+                                  final picked = await showDateRangePicker(
+                                    context: context,
+                                    firstDate: DateTime(2020),
+                                    lastDate: DateTime(2100),
+                                    initialDateRange: dateRange,
+                                  );
+                                  if (picked != null && context.mounted) {
+                                    setSheetState(() => dateRange = picked);
+                                  }
+                                },
+                                icon: const Icon(Icons.date_range_outlined),
+                                label: const Text(
+                                  'Pilih rentang',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        if (dateRange != null)
-                          IconButton(
-                            constraints: const BoxConstraints(
-                              minWidth: 36,
-                              minHeight: 36,
-                            ),
-                            padding: EdgeInsets.zero,
-                            tooltip: tr('Hapus rentang tanggal'),
-                            onPressed: () =>
-                                setSheetState(() => dateRange = null),
-                            icon: Icon(
-                              Icons.close_rounded,
-                              size: 20,
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
                               color: Theme.of(context)
                                   .colorScheme
-                                  .onSurfaceVariant,
+                                  .outlineVariant,
                             ),
                           ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.tealTint,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.event_outlined,
+                                  size: 19,
+                                  color: AppColors.teal,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  dateRange == null
+                                      ? 'Semua tanggal'
+                                      : '${tanggal(dateRange!.start)} – '
+                                            '${tanggal(dateRange!.end)}',
+                                  style: TextStyle(
+                                    color: dateRange == null
+                                        ? Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant
+                                        : Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                    fontSize: 13,
+                                    fontWeight: dateRange == null
+                                        ? FontWeight.w400
+                                        : FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              if (dateRange != null)
+                                IconButton(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 36,
+                                    minHeight: 36,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  tooltip: tr('Hapus rentang tanggal'),
+                                  onPressed: () =>
+                                      setSheetState(() => dateRange = null),
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    size: 20,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<int?>(
-                    initialValue: accountId,
-                    isExpanded: true,
-                    decoration: appInput('Akun'),
-                    items: [
-                      const DropdownMenuItem<int?>(
-                        value: null,
-                        child: Text('Semua akun'),
-                      ),
-                      for (final account in finance.accounts)
-                        DropdownMenuItem<int?>(
-                          value: account.id,
-                          child: Text(account.name, translate: false),
-                        ),
-                    ],
-                    onChanged: (value) =>
-                        setSheetState(() => accountId = value),
-                  ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<int?>(
-                    initialValue: categoryId,
-                    isExpanded: true,
-                    decoration: appInput('Kategori'),
-                    items: [
-                      const DropdownMenuItem<int?>(
-                        value: null,
-                        child: Text('Semua kategori'),
-                      ),
-                      for (final category in finance.categories)
-                        DropdownMenuItem<int?>(
-                          value: category.id,
-                          child: Text(
-                            '${category.name} · '
-                            '${category.type == TxType.income ? 'Masuk' : 'Keluar'}',
-                          ),
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Akun dan kategori',
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
-                    ],
-                    onChanged: (value) =>
-                        setSheetState(() => categoryId = value),
+                        const SizedBox(height: 16),
+                        DropdownButtonFormField<int?>(
+                          initialValue: accountId,
+                          isExpanded: true,
+                          decoration: appInput('Akun'),
+                          items: [
+                            const DropdownMenuItem<int?>(
+                              value: null,
+                              child: Text('Semua akun'),
+                            ),
+                            for (final account in finance.accounts)
+                              DropdownMenuItem<int?>(
+                                value: account.id,
+                                child: Text(account.name, translate: false),
+                              ),
+                          ],
+                          onChanged: (value) =>
+                              setSheetState(() => accountId = value),
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<int?>(
+                          initialValue: categoryId,
+                          isExpanded: true,
+                          decoration: appInput('Kategori'),
+                          items: [
+                            const DropdownMenuItem<int?>(
+                              value: null,
+                              child: Text('Semua kategori'),
+                            ),
+                            for (final category in finance.categories)
+                              DropdownMenuItem<int?>(
+                                value: category.id,
+                                child: Text(
+                                  '${category.name} · '
+                                  '${category.type == TxType.income ? 'Masuk' : 'Keluar'}',
+                                ),
+                              ),
+                          ],
+                          onChanged: (value) =>
+                              setSheetState(() => categoryId = value),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 20),
                   Row(
@@ -340,8 +364,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       Expanded(
                         child: FilledButton(
                           style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.teal,
-                            foregroundColor: AppColors.navy,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .onPrimary,
                             minimumSize: const Size.fromHeight(52),
                             textStyle: const TextStyle(
                               fontSize: 16,
@@ -376,7 +404,6 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   Widget _chip(String label, TxType? value) {
     final selected = _filter == value;
     final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return ChoiceChip(
       label: SizedBox(
         width: double.infinity,
@@ -388,9 +415,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 2),
       selectedColor: scheme.primary,
       backgroundColor: scheme.surface,
-      side: BorderSide(
-        color: dark ? const Color(0xFF394757) : AppColors.border,
-      ),
+      side: BorderSide(color: scheme.outlineVariant),
       labelStyle: TextStyle(
         color: selected ? scheme.onPrimary : scheme.onSurface,
         fontWeight: FontWeight.w600,

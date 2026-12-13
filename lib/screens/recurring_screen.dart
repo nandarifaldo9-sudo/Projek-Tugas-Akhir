@@ -10,6 +10,7 @@ import '../utils/date_picker.dart';
 import '../utils/format.dart';
 import '../widgets/amount_form_field.dart';
 import '../widgets/app_card.dart';
+import '../widgets/primary_button.dart';
 
 String _frequencyLabel(RecurrenceFrequency frequency) => switch (frequency) {
   RecurrenceFrequency.daily => 'Harian',
@@ -87,6 +88,21 @@ class RecurringScreen extends StatelessWidget {
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
               children: [
+                AppCard(
+                  child: Row(
+                    children: [
+                      Icon(Icons.schedule_rounded, color: scheme.primary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Jadwal diproses saat aplikasi dibuka setelah jatuh tempo.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
                 for (final rule in finance.recurringRules)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -104,10 +120,9 @@ class RecurringScreen extends StatelessWidget {
                                   translate: false,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
                                 ),
                               ),
                               Switch(
@@ -270,89 +285,133 @@ class _RecurringRuleFormScreenState extends State<RecurringRuleFormScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
-            SegmentedButton<TxType>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: TxType.expense, label: Text('Keluar')),
-                ButtonSegment(value: TxType.income, label: Text('Masuk')),
-              ],
-              selected: {_type},
-              onSelectionChanged: (selection) => setState(() {
-                _type = selection.first;
-                _categoryId = null;
-              }),
-            ),
-            const SizedBox(height: 16),
-            AmountFormField(controller: _amountController, label: 'Nominal'),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<int>(
-              initialValue: _accountId,
-              isExpanded: true,
-              decoration: appInput('Akun'),
-              items: [
-                for (final account in finance.accounts)
-                  DropdownMenuItem(
-                    value: account.id,
-                    child: Text(account.name, translate: false),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Transaksi',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-              ],
-              onChanged: (value) => setState(() => _accountId = value),
-              validator: (value) => value == null ? 'Pilih akun' : null,
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<int>(
-              initialValue: _categoryId,
-              isExpanded: true,
-              decoration: appInput('Kategori'),
-              items: [
-                for (final category in categories)
-                  DropdownMenuItem(
-                    value: category.id,
-                    child: Text(category.name, translate: false),
+                  const SizedBox(height: 16),
+                  SegmentedButton<TxType>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: TxType.expense,
+                        label: Text('Keluar'),
+                      ),
+                      ButtonSegment(value: TxType.income, label: Text('Masuk')),
+                    ],
+                    selected: {_type},
+                    onSelectionChanged: (selection) => setState(() {
+                      _type = selection.first;
+                      _categoryId = null;
+                    }),
                   ),
-              ],
-              onChanged: (value) => setState(() => _categoryId = value),
-              validator: (value) => value == null ? 'Pilih kategori' : null,
+                  const SizedBox(height: 16),
+                  AmountFormField(
+                    controller: _amountController,
+                    label: 'Nominal',
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
-            SegmentedButton<RecurrenceFrequency>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: RecurrenceFrequency.daily,
-                  label: Text('Harian'),
-                ),
-                ButtonSegment(
-                  value: RecurrenceFrequency.weekly,
-                  label: Text('Mingguan'),
-                ),
-                ButtonSegment(
-                  value: RecurrenceFrequency.monthly,
-                  label: Text('Bulanan'),
-                ),
-              ],
-              selected: {_frequency},
-              onSelectionChanged: (selection) =>
-                  setState(() => _frequency = selection.first),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Akun dan kategori',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<int>(
+                    initialValue: _accountId,
+                    isExpanded: true,
+                    decoration: appInput('Akun'),
+                    items: [
+                      for (final account in finance.accounts)
+                        DropdownMenuItem(
+                          value: account.id,
+                          child: Text(account.name, translate: false),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _accountId = value),
+                    validator: (value) => value == null ? 'Pilih akun' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<int>(
+                    initialValue: _categoryId,
+                    isExpanded: true,
+                    decoration: appInput('Kategori'),
+                    items: [
+                      for (final category in categories)
+                        DropdownMenuItem(
+                          value: category.id,
+                          child: Text(category.name, translate: false),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _categoryId = value),
+                    validator: (value) =>
+                        value == null ? 'Pilih kategori' : null,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Mulai berikutnya'),
-              subtitle: Text(tanggal(_nextDate)),
-              trailing: const Icon(Icons.calendar_today_outlined),
-              onTap: _pickDate,
-            ),
-            TextFormField(
-              controller: _noteController,
-              decoration: appInput('Catatan (opsional)'),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: Text(_saving ? 'Menyimpan...' : 'Simpan jadwal'),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Jadwal', style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 16),
+                  SegmentedButton<RecurrenceFrequency>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: RecurrenceFrequency.daily,
+                        label: Text('Harian'),
+                      ),
+                      ButtonSegment(
+                        value: RecurrenceFrequency.weekly,
+                        label: Text('Mingguan'),
+                      ),
+                      ButtonSegment(
+                        value: RecurrenceFrequency.monthly,
+                        label: Text('Bulanan'),
+                      ),
+                    ],
+                    selected: {_frequency},
+                    onSelectionChanged: (selection) =>
+                        setState(() => _frequency = selection.first),
+                  ),
+                  const SizedBox(height: 16),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Mulai berikutnya'),
+                    subtitle: Text(tanggal(_nextDate)),
+                    trailing: const Icon(Icons.calendar_today_outlined),
+                    onTap: _pickDate,
+                  ),
+                  TextFormField(
+                    controller: _noteController,
+                    decoration: appInput('Catatan (opsional)'),
+                  ),
+                ],
+              ),
             ),
           ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: PrimaryButton(
+            label: _saving ? 'Menyimpan...' : 'Simpan jadwal',
+            onPressed: _saving ? null : _save,
+          ),
         ),
       ),
     );

@@ -10,6 +10,7 @@ import '../theme/category_visuals.dart';
 import '../utils/date_picker.dart';
 import '../utils/format.dart';
 import '../widgets/amount_form_field.dart';
+import '../widgets/app_card.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/transaction_tile.dart';
@@ -199,203 +200,253 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final labelWidth = constraints.maxWidth / 3 - 24;
-                return SegmentedButton<TxType>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: TxType.expense,
-                      label: SizedBox(
-                        width: labelWidth,
-                        child: const Center(child: Text('Keluar')),
-                      ),
-                    ),
-                    ButtonSegment(
-                      value: TxType.income,
-                      label: SizedBox(
-                        width: labelWidth,
-                        child: const Center(child: Text('Masuk')),
-                      ),
-                    ),
-                    ButtonSegment(
-                      value: TxType.transfer,
-                      label: SizedBox(
-                        width: labelWidth,
-                        child: const Center(child: Text('Transfer')),
-                      ),
-                      enabled:
-                          f.accounts.length > 1 || _type == TxType.transfer,
-                    ),
-                  ],
-                  selected: {_type},
-                  onSelectionChanged: _saving
-                      ? null
-                      : (s) => setState(() {
-                          _type = s.first;
-                          _categoryId = null;
-                          if (_type != TxType.transfer) _toAccountId = null;
-                        }),
-                );
-              },
-            ),
-            const SizedBox(height: 16),
-            AmountFormField(controller: _amountCtrl, label: 'Nominal'),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final amount in [10000, 50000, 100000])
-                  ActionChip(
-                    label: Text('+${amount ~/ 1000} rb'),
-                    onPressed: _saving ? null : () => _addQuickAmount(amount),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Transaksi',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<int>(
-              initialValue: _accountId,
-              decoration: appInput(
-                _type == TxType.transfer ? 'Akun asal' : 'Akun',
-              ),
-              items: [
-                for (final a in f.accounts)
-                  DropdownMenuItem(
-                    value: a.id,
-                    child: Text(a.name, translate: false),
+                  const SizedBox(height: 16),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final labelWidth = constraints.maxWidth / 3 - 24;
+                      return SegmentedButton<TxType>(
+                        showSelectedIcon: false,
+                        segments: [
+                          ButtonSegment(
+                            value: TxType.expense,
+                            label: SizedBox(
+                              width: labelWidth,
+                              child: const Center(child: Text('Keluar')),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: TxType.income,
+                            label: SizedBox(
+                              width: labelWidth,
+                              child: const Center(child: Text('Masuk')),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: TxType.transfer,
+                            label: SizedBox(
+                              width: labelWidth,
+                              child: const Center(child: Text('Transfer')),
+                            ),
+                            enabled:
+                                f.accounts.length > 1 ||
+                                _type == TxType.transfer,
+                          ),
+                        ],
+                        selected: {_type},
+                        onSelectionChanged: _saving
+                            ? null
+                            : (s) => setState(() {
+                                _type = s.first;
+                                _categoryId = null;
+                                if (_type != TxType.transfer) {
+                                  _toAccountId = null;
+                                }
+                              }),
+                      );
+                    },
                   ),
-              ],
-              onChanged: (v) => setState(() {
-                _accountId = v;
-                if (_toAccountId == v) {
-                  final otherAccounts = f.accounts.where(
-                    (account) => account.id != v,
-                  );
-                  _toAccountId = otherAccounts.isEmpty
-                      ? null
-                      : otherAccounts.first.id;
-                }
-              }),
-              validator: (v) => v == null ? 'Pilih akun' : null,
-            ),
-            const SizedBox(height: 16),
-            if (_type == TxType.transfer) ...[
-              DropdownButtonFormField<int>(
-                initialValue: _toAccountId,
-                decoration: appInput('Akun tujuan'),
-                items: [
-                  for (final a in f.accounts.where((a) => a.id != _accountId))
-                    DropdownMenuItem(
-                      value: a.id,
-                      child: Text(a.name, translate: false),
-                    ),
+                  const SizedBox(height: 16),
+                  AmountFormField(controller: _amountCtrl, label: 'Nominal'),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final amount in [10000, 50000, 100000])
+                        ActionChip(
+                          label: Text('+${amount ~/ 1000} rb'),
+                          onPressed: _saving
+                              ? null
+                              : () => _addQuickAmount(amount),
+                        ),
+                    ],
+                  ),
                 ],
-                onChanged: (v) => setState(() => _toAccountId = v),
-                validator: (v) => v == null
-                    ? 'Pilih akun tujuan'
-                    : v == _accountId
-                    ? 'Akun tujuan harus berbeda'
-                    : null,
               ),
-              const SizedBox(height: 16),
-            ] else ...[
-              FormField<int>(
-                initialValue: _categoryId,
-                validator: (_) => _categoryId == null ? 'Pilih kategori' : null,
-                builder: (field) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Kategori',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
+            ),
+            const SizedBox(height: 16),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Akun dan kategori',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<int>(
+                    initialValue: _accountId,
+                    decoration: appInput(
+                      _type == TxType.transfer ? 'Akun asal' : 'Akun',
                     ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final category in categories)
-                          Builder(
-                            builder: (context) {
-                              final visual = visualForCategory(category);
-                              final selected = _categoryId == category.id;
-                              return ChoiceChip(
-                                selected: selected,
-                                showCheckmark: false,
-                                avatar: Icon(
-                                  visual.icon,
-                                  size: 18,
-                                  color: visual.iconColor(context),
-                                ),
-                                label: Text(category.name, translate: false),
-                                onSelected: _saving
-                                    ? null
-                                    : (_) {
-                                        setState(
-                                          () => _categoryId = category.id,
-                                        );
-                                        field.didChange(category.id);
-                                      },
-                              );
-                            },
+                    items: [
+                      for (final a in f.accounts)
+                        DropdownMenuItem(
+                          value: a.id,
+                          child: Text(a.name, translate: false),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() {
+                      _accountId = v;
+                      if (_toAccountId == v) {
+                        final otherAccounts = f.accounts.where(
+                          (account) => account.id != v,
+                        );
+                        _toAccountId = otherAccounts.isEmpty
+                            ? null
+                            : otherAccounts.first.id;
+                      }
+                    }),
+                    validator: (v) => v == null ? 'Pilih akun' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  if (_type == TxType.transfer) ...[
+                    DropdownButtonFormField<int>(
+                      initialValue: _toAccountId,
+                      decoration: appInput('Akun tujuan'),
+                      items: [
+                        for (final a in f.accounts.where(
+                          (a) => a.id != _accountId,
+                        ))
+                          DropdownMenuItem(
+                            value: a.id,
+                            child: Text(a.name, translate: false),
                           ),
                       ],
+                      onChanged: (v) => setState(() => _toAccountId = v),
+                      validator: (v) => v == null
+                          ? 'Pilih akun tujuan'
+                          : v == _accountId
+                          ? 'Akun tujuan harus berbeda'
+                          : null,
                     ),
-                    if (field.hasError) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        field.errorText!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                          fontSize: 12,
-                        ),
+                  ] else ...[
+                    FormField<int>(
+                      initialValue: _categoryId,
+                      validator: (_) =>
+                          _categoryId == null ? 'Pilih kategori' : null,
+                      builder: (field) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Kategori',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final category in categories)
+                                Builder(
+                                  builder: (context) {
+                                    final visual = visualForCategory(category);
+                                    final selected = _categoryId == category.id;
+                                    return ChoiceChip(
+                                      selected: selected,
+                                      showCheckmark: false,
+                                      avatar: Icon(
+                                        visual.icon,
+                                        size: 18,
+                                        color: visual.iconColor(context),
+                                      ),
+                                      label: Text(
+                                        category.name,
+                                        translate: false,
+                                      ),
+                                      onSelected: _saving
+                                          ? null
+                                          : (_) {
+                                              setState(
+                                                () => _categoryId = category.id,
+                                              );
+                                              field.didChange(category.id);
+                                            },
+                                    );
+                                  },
+                                ),
+                            ],
+                          ),
+                          if (field.hasError) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              field.errorText!,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                    ],
+                    ),
                   ],
-                ),
+                ],
               ),
-              const SizedBox(height: 16),
-            ],
-            InkWell(
-              onTap: _pickDate,
-              borderRadius: BorderRadius.circular(12),
-              child: InputDecorator(
-                decoration: appInput(
-                  'Tanggal',
-                  suffixIcon: const Icon(
-                    Icons.calendar_today_outlined,
-                    size: 20,
-                  ),
-                ),
-                child: Text(tanggal(_date)),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                ActionChip(
-                  label: const Text('Hari ini'),
-                  onPressed: _saving ? null : () => _setDate(DateTime.now()),
-                ),
-                ActionChip(
-                  label: const Text('Kemarin'),
-                  onPressed: _saving
-                      ? null
-                      : () => _setDate(
-                          DateTime.now().subtract(const Duration(days: 1)),
-                        ),
-                ),
-              ],
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _noteCtrl,
-              decoration: appInput('Catatan (opsional)'),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Tanggal dan catatan',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  InkWell(
+                    onTap: _pickDate,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InputDecorator(
+                      decoration: appInput(
+                        'Tanggal',
+                        suffixIcon: const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 20,
+                        ),
+                      ),
+                      child: Text(tanggal(_date)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ActionChip(
+                        label: const Text('Hari ini'),
+                        onPressed: _saving
+                            ? null
+                            : () => _setDate(DateTime.now()),
+                      ),
+                      ActionChip(
+                        label: const Text('Kemarin'),
+                        onPressed: _saving
+                            ? null
+                            : () => _setDate(
+                                DateTime.now().subtract(
+                                  const Duration(days: 1),
+                                ),
+                              ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _noteCtrl,
+                    decoration: appInput('Catatan (opsional)'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

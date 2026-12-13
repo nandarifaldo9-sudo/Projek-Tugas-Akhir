@@ -1,9 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
 
 import 'package:csv/csv.dart';
 
 import '../models/models.dart';
 import '../providers/finance_provider.dart';
+import '../providers/app_settings.dart';
 
 class BackupImportResult {
   const BackupImportResult({
@@ -30,7 +35,14 @@ class BackupService {
     '_flowly_v2',
   ];
 
-  static String buildCsv(FinanceProvider finance) {
+  static String buildCsv(
+    FinanceProvider finance, {
+    AppSettings? settings,
+    List<int>? profilePhotoBytes,
+  }) {
+    if (settings?.profilePhotoPath != null && profilePhotoBytes == null) {
+      throw StateError('Foto profil tidak dapat dicadangkan.');
+    }
     final rows = <List<String>>[
       _headers,
       for (final account in finance.accounts)
@@ -53,7 +65,10 @@ class BackupService {
           '',
           '',
           '',
-          '',
+          _metadata({
+            'iconKey': category.iconKey,
+            'colorValue': category.colorValue,
+          }),
         ],
       for (final goal in finance.goals)
         [
@@ -63,7 +78,11 @@ class BackupService {
           '',
           '${goal.targetAmount}',
           '',
-          _metadata({'goalKey': goal.backupKey}),
+          _metadata({
+            'goalKey': goal.backupKey,
+            'iconKey': goal.iconKey,
+            'colorValue': goal.colorValue,
+          }),
         ],
       for (final budget in finance.budgets)
         [
@@ -95,7 +114,7 @@ class BackupService {
             'note': rule.note,
             'enabled': rule.enabled,
           }),
-          '',
+          _metadata({'ruleId': rule.id}),
         ],
       for (final transaction in finance.transactions)
         [
@@ -118,12 +137,16 @@ class BackupService {
           ),
           '${transaction.amount}',
           _safe(transaction.note),
-          transaction.type == TxType.transfer
-              ? _metadata({
-                  'fromAccount': finance.accountName(transaction.accountId),
-                  'toAccount': finance.accountName(transaction.toAccountId),
-                })
-              : '',
+          _metadata({
+            if (transaction.type == TxType.transfer)
+              'fromAccount': finance.accountName(transaction.accountId),
+            if (transaction.type == TxType.transfer)
+              'toAccount': finance.accountName(transaction.toAccountId),
+            if (transaction.recurringRuleId != null)
+              'recurringRuleId': transaction.recurringRuleId,
+            if (transaction.occurrenceDate != null)
+              'occurrenceDate': dateKey(transaction.occurrenceDate!),
+          }),
         ],
       for (final deposit in finance.deposits)
         [
@@ -147,14 +170,35 @@ class BackupService {
             'goalKey': finance.goalById(withdrawal.goalId)?.backupKey,
           }),
         ],
+      if (settings != null)
+        [
+          '',
+          '_profil',
+          '',
+          '',
+          '',
+          jsonEncode({
+            'schema': 3,
+            'name': settings.profileName,
+            'photoExtension': settings.profilePhotoPath == null
+                ? null
+                : path.extension(settings.profilePhotoPath!).toLowerCase(),
+            'photoBase64': profilePhotoBytes == null
+                ? null
+                : base64Encode(profilePhotoBytes),
+          }),
+          '',
+        ],
     ];
     return csv.encode(rows);
   }
 
   static Future<BackupImportResult> importCsv(
     FinanceProvider finance,
-    String contents,
-  ) async {
+    String contents, {
+    AppSettings? settings,
+    Directory? profileDirectory,
+  }) async {
     final rows = csv.decode(contents);
     final header = rows.isEmpty
         ? const <String>[]
@@ -181,6 +225,7 @@ class BackupService {
     final legacyGoalIdsByName = <String, int>{};
     final legacyGoalNameCounts = <String, int>{};
     final seenLegacyGoalRecords = <String, int>{};
+    final recurringIdsBySource = <int, int>{};
     if (!isVersion2) {
       for (final rawRow in rows.skip(1)) {
         if (rawRow.length < 6 || rawRow[1].toString() != '_target') continue;
@@ -241,14 +286,41 @@ class BackupService {
           final categoryType = type == '_kategori_masuk'
               ? TxType.income
               : TxType.expense;
-          if (categoryName.isEmpty ||
-              finance.categories.any(
-                (c) => c.name == categoryName && c.type == categoryType,
-              )) {
+          if (categoryName.isEmpty) {
             skipped++;
+            break;
+          }
+          final iconKey = _optionalString(metadata?['iconKey']);
+          final colorValue = _optionalInt(metadata?['colorValue']);
+          final existingCategory = finance.categories
+              .where((c) => c.name == categoryName && c.type == categoryType)
+              .firstOrNull;
+          if (existingCategory != null) {
+            final newIcon = existingCategory.iconKey ?? iconKey;
+            final newColor = existingCategory.colorValue ?? colorValue;
+            if (newIcon == existingCategory.iconKey &&
+                newColor == existingCategory.colorValue) {
+              skipped++;
+            } else {
+              final error = await finance.saveCategory(
+                Category(
+                  id: existingCategory.id,
+                  name: categoryName,
+                  type: categoryType,
+                  iconKey: newIcon,
+                  colorValue: newColor,
+                ),
+              );
+              error == null ? imported++ : skipped++;
+            }
           } else {
             final error = await finance.saveCategory(
-              Category(name: categoryName, type: categoryType),
+              Category(
+                name: categoryName,
+                type: categoryType,
+                iconKey: iconKey,
+                colorValue: colorValue,
+              ),
             );
             error == null ? imported++ : skipped++;
           }
@@ -279,7 +351,26 @@ class BackupService {
                   break;
                 }
                 goalIdsByKey[key] = goal.id!;
-                skipped++;
+                final newIcon =
+                    goal.iconKey ?? _optionalString(metadata?['iconKey']);
+                final newColor =
+                    goal.colorValue ?? _optionalInt(metadata?['colorValue']);
+                if (newIcon == goal.iconKey && newColor == goal.colorValue) {
+                  skipped++;
+                } else {
+                  final error = await finance.saveGoal(
+                    Goal(
+                      id: goal.id,
+                      name: goal.name,
+                      targetAmount: goal.targetAmount,
+                      targetDate: goal.targetDate,
+                      backupKey: goal.backupKey,
+                      iconKey: newIcon,
+                      colorValue: newColor,
+                    ),
+                  );
+                  error == null ? imported++ : skipped++;
+                }
                 break;
               }
               final error = await finance.saveGoal(
@@ -288,6 +379,8 @@ class BackupService {
                   targetAmount: amount,
                   targetDate: targetDate,
                   backupKey: key,
+                  iconKey: _optionalString(metadata?['iconKey']),
+                  colorValue: _optionalInt(metadata?['colorValue']),
                 ),
               );
               if (error != null) {
@@ -351,11 +444,11 @@ class BackupService {
           break;
         case '_berulang':
           final importedRule = await _importRecurringRule(finance, note);
-          if (importedRule) {
-            imported++;
-          } else {
-            skipped++;
+          final sourceRuleId = metadata?['ruleId'];
+          if (sourceRuleId is int && importedRule.id != null) {
+            recurringIdsBySource[sourceRuleId] = importedRule.id!;
           }
+          importedRule.created ? imported++ : skipped++;
           break;
         case 'Masuk':
         case 'Keluar':
@@ -400,6 +493,14 @@ class BackupService {
             skipped++;
             break;
           }
+          final sourceRuleId = metadata?['recurringRuleId'];
+          final ruleId = sourceRuleId is int
+              ? recurringIdsBySource[sourceRuleId]
+              : null;
+          final occurrence = metadata?['occurrenceDate'];
+          final occurrenceDate = ruleId != null && occurrence is String
+              ? DateTime.tryParse(occurrence)
+              : null;
           final transaction = AppTransaction(
             type: type == 'Transfer'
                 ? TxType.transfer
@@ -410,6 +511,8 @@ class BackupService {
             accountId: account.id!,
             toAccountId: toAccount?.id,
             categoryId: category?.id,
+            recurringRuleId: ruleId,
+            occurrenceDate: occurrenceDate,
             date: transactionDate,
             note: note,
           );
@@ -496,6 +599,19 @@ class BackupService {
             error == null ? imported++ : skipped++;
           }
           break;
+        case '_profil':
+          if (settings == null || !isVersion2) {
+            skipped++;
+          } else if (await _restoreProfile(
+            settings,
+            note,
+            profileDirectory: profileDirectory,
+          )) {
+            imported++;
+          } else {
+            skipped++;
+          }
+          break;
         default:
           skipped++;
       }
@@ -507,7 +623,7 @@ class BackupService {
     );
   }
 
-  static Future<bool> _importRecurringRule(
+  static Future<({bool created, int? id})> _importRecurringRule(
     FinanceProvider finance,
     String json,
   ) async {
@@ -526,7 +642,7 @@ class BackupService {
           (type == TxType.transfer &&
               (toAccount == null || toAccount.id == account.id)) ||
           (type != TxType.transfer && category == null)) {
-        return false;
+        return (created: false, id: null);
       }
       final frequency = RecurrenceFrequency.values.byName(
         data['frequency'] as String,
@@ -544,7 +660,7 @@ class BackupService {
         note: data['note'] as String,
         enabled: data['enabled'] as bool,
       );
-      final duplicate = finance.recurringRules.any(
+      final duplicate = finance.recurringRules.where(
         (existing) =>
             existing.type == rule.type &&
             existing.amount == rule.amount &&
@@ -558,15 +674,81 @@ class BackupService {
             existing.note == rule.note &&
             existing.enabled == rule.enabled,
       );
-      if (duplicate) return false;
-      return await finance.saveRecurringRule(rule) == null;
+      final existing = duplicate.firstOrNull;
+      if (existing != null) return (created: false, id: existing.id);
+      final before = finance.recurringRules.map((item) => item.id).toSet();
+      if (await finance.saveRecurringRule(rule) != null) {
+        return (created: false, id: null);
+      }
+      final added = finance.recurringRules
+          .where((item) => !before.contains(item.id))
+          .firstOrNull;
+      return (created: true, id: added?.id);
+    } on FormatException {
+      return (created: false, id: null);
+    } on ArgumentError {
+      return (created: false, id: null);
+    } on TypeError {
+      return (created: false, id: null);
+    }
+  }
+
+  static String? _optionalString(Object? value) =>
+      value is String ? value : null;
+
+  static int? _optionalInt(Object? value) => value is int ? value : null;
+
+  /// Import profile only; application settings stay on this device.
+  static Future<bool> _restoreProfile(
+    AppSettings settings,
+    String json, {
+    Directory? profileDirectory,
+  }) async {
+    Map<String, dynamic> data;
+    try {
+      final decoded = jsonDecode(json);
+      if (decoded is! Map<String, dynamic>) return false;
+      data = decoded;
     } on FormatException {
       return false;
-    } on ArgumentError {
-      return false;
-    } on TypeError {
+    }
+    final name = data['name'];
+    if (data['schema'] != 3 || name is! String) return false;
+    final photoString = data['photoBase64'];
+    final extension = data['photoExtension'];
+    if (photoString != null &&
+        (photoString is! String ||
+            photoString.length > 16000000 ||
+            !const {'.jpg', '.jpeg', '.png', '.webp'}.contains(extension))) {
       return false;
     }
+    List<int>? photoBytes;
+    if (photoString is String) {
+      try {
+        photoBytes = base64Decode(photoString);
+      } on FormatException {
+        return false;
+      }
+      if (photoBytes.isEmpty) return false;
+    }
+    var changed = false;
+    if (settings.profileName.isEmpty && name.isNotEmpty) {
+      if (!await settings.setProfileName(name)) return false;
+      changed = true;
+    }
+    if (photoBytes == null || settings.profilePhotoPath != null) return changed;
+    final directory =
+        profileDirectory ?? await getApplicationSupportDirectory();
+    final photo = File(
+      path.join(
+        directory.path,
+        'profile_restore_${DateTime.now().microsecondsSinceEpoch}$extension',
+      ),
+    );
+    await photo.writeAsBytes(photoBytes, flush: true);
+    if (await settings.setProfilePhotoPath(photo.path)) return true;
+    await photo.delete();
+    return false;
   }
 
   static bool _shouldInsert(

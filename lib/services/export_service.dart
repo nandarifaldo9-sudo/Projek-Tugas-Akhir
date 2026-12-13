@@ -1,110 +1,190 @@
 import 'dart:io';
 
+import 'package:excel/excel.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/models.dart';
+import '../providers/app_settings.dart';
 import '../providers/finance_provider.dart';
 import 'backup_service.dart';
 
 class ExportService {
   ExportService._();
 
-  static String buildCsv(FinanceProvider f) {
-    final data = <_CsvRow>[];
+  /// A readable report. This file is not used by the CSV backup importer.
+  static List<int> buildHistoryWorkbook(FinanceProvider finance) {
+    final workbook = Excel.createExcel();
+    workbook.rename('Sheet1', 'Transaksi');
 
-    for (final t in f.transactions) {
-      final isTransfer = t.type == TxType.transfer;
-      data.add(
-        _CsvRow([
-          dateKey(t.date),
-          isTransfer
-              ? 'Transfer'
-              : t.type == TxType.income
-              ? 'Masuk'
-              : 'Keluar',
-          isTransfer ? '' : f.categoryName(t.categoryId),
-          isTransfer
-              ? '${f.accountName(t.accountId)} → '
-                    '${f.accountName(t.toAccountId)}'
-              : f.accountName(t.accountId),
-          t.amount.toString(),
-          t.note,
-        ], data.length),
-      );
-    }
-    for (final d in f.deposits) {
-      data.add(
-        _CsvRow([
-          dateKey(d.date),
-          'Setoran target',
-          f.goalName(d.goalId),
-          f.accountName(d.accountId),
-          d.amount.toString(),
-          d.note,
-        ], data.length),
-      );
-    }
-    for (final withdrawal in f.withdrawals) {
-      data.add(
-        _CsvRow([
-          dateKey(withdrawal.date),
-          'Penarikan target',
-          f.goalName(withdrawal.goalId),
-          f.accountName(withdrawal.accountId),
-          withdrawal.amount.toString(),
-          withdrawal.note,
-        ], data.length),
-      );
+    final transactions = workbook['Transaksi'];
+    _header(
+      transactions,
+      [
+        'Tanggal',
+        'Jenis',
+        'Kategori',
+        'Akun asal',
+        'Akun tujuan',
+        'Nominal (Rp)',
+        'Catatan',
+      ],
+      [15, 18, 24, 24, 24, 18, 42],
+    );
+    final orderedTransactions = finance.transactions.toList()
+      ..sort((a, b) {
+        final dateOrder = b.date.compareTo(a.date);
+        return dateOrder != 0 ? dateOrder : (b.id ?? 0).compareTo(a.id ?? 0);
+      });
+    for (final transaction in orderedTransactions) {
+      transactions.appendRow([
+        _text(dateKey(transaction.date)),
+        _text(switch (transaction.type) {
+          TxType.income => 'Pemasukan',
+          TxType.expense => 'Pengeluaran',
+          TxType.transfer => 'Transfer',
+        }),
+        _text(
+          transaction.type == TxType.transfer
+              ? ''
+              : finance.categoryName(transaction.categoryId),
+        ),
+        _text(finance.accountName(transaction.accountId)),
+        _text(
+          transaction.type == TxType.transfer
+              ? finance.accountName(transaction.toAccountId)
+              : '',
+        ),
+        IntCellValue(transaction.amount),
+        _text(transaction.note),
+      ]);
     }
 
-    data.sort((a, b) {
-      final byDate = b.cells[0].compareTo(a.cells[0]);
-      return byDate != 0 ? byDate : a.order.compareTo(b.order);
-    });
+    final targets = workbook['Target'];
+    _header(
+      targets,
+      [
+        'Target',
+        'Nominal target (Rp)',
+        'Terkumpul (Rp)',
+        'Sisa (Rp)',
+        'Tanggal target',
+      ],
+      [32, 22, 22, 20, 18],
+    );
+    for (final goal in finance.goals) {
+      final saved = finance.savedFor(goal.id!);
+      targets.appendRow([
+        _text(goal.name),
+        IntCellValue(goal.targetAmount),
+        IntCellValue(saved),
+        IntCellValue((goal.targetAmount - saved).clamp(0, goal.targetAmount)),
+        _text(goal.targetDate == null ? '' : dateKey(goal.targetDate!)),
+      ]);
+    }
 
-    final rows = <List<String>>[
-      ['Tanggal', 'Jenis', 'Kategori', 'Akun', 'Nominal', 'Catatan'],
-      for (final row in data) row.cells,
-    ];
-    return rows.map((r) => r.map(_cell).join(',')).join('\r\n');
+    final history = workbook['Riwayat Target'];
+    _header(
+      history,
+      ['Tanggal', 'Jenis', 'Target', 'Akun', 'Nominal (Rp)', 'Catatan'],
+      [15, 20, 32, 24, 18, 42],
+    );
+    final movements =
+        <_TargetMovement>[
+          for (final deposit in finance.deposits)
+            _TargetMovement(
+              deposit.date,
+              deposit.id ?? 0,
+              'Setoran',
+              finance.goalName(deposit.goalId),
+              finance.accountName(deposit.accountId),
+              deposit.amount,
+              deposit.note,
+            ),
+          for (final withdrawal in finance.withdrawals)
+            _TargetMovement(
+              withdrawal.date,
+              withdrawal.id ?? 0,
+              'Penarikan',
+              finance.goalName(withdrawal.goalId),
+              finance.accountName(withdrawal.accountId),
+              withdrawal.amount,
+              withdrawal.note,
+            ),
+        ]..sort((a, b) {
+          final dateOrder = b.date.compareTo(a.date);
+          return dateOrder != 0 ? dateOrder : b.id.compareTo(a.id);
+        });
+    for (final movement in movements) {
+      history.appendRow([
+        _text(dateKey(movement.date)),
+        _text(movement.type),
+        _text(movement.goal),
+        _text(movement.account),
+        IntCellValue(movement.amount),
+        _text(movement.note),
+      ]);
+    }
+
+    workbook.setDefaultSheet('Transaksi');
+    final bytes = workbook.encode();
+    if (bytes == null) throw StateError('Gagal membuat berkas Excel.');
+    return bytes;
   }
 
-  static String _cell(String v) {
-    final formulaCandidate = RegExp(r'^[\u0000-\u0020]*[=+\-@]').hasMatch(v);
-    final startsWithControl = v.startsWith('\t') || v.startsWith('\r');
-    final safeValue = formulaCandidate || startsWithControl ? "'$v" : v;
-    if (safeValue.contains(',') ||
-        safeValue.contains('"') ||
-        safeValue.contains('\n') ||
-        safeValue.contains('\r')) {
-      return '"${safeValue.replaceAll('"', '""')}"';
+  static TextCellValue _text(String value) => TextCellValue(
+    value.replaceAll(RegExp(r'[\u0000-\u0008\u000B\u000C\u000E-\u001F]'), ' '),
+  );
+
+  static void _header(Sheet sheet, List<String> labels, List<double> widths) {
+    sheet.appendRow([for (final label in labels) _text(label)]);
+    for (var column = 0; column < labels.length; column++) {
+      sheet.setColumnWidth(column, widths[column]);
+      sheet
+          .cell(CellIndex.indexByColumnRow(columnIndex: column, rowIndex: 0))
+          .cellStyle = CellStyle(
+        bold: true,
+      );
     }
-    return safeValue;
   }
 
-  /// Membuka menu bagikan Android agar file bisa disimpan atau dikirim.
-  static Future<void> shareCsv(FinanceProvider f) async {
-    final csv = buildCsv(f);
+  static Future<void> shareHistoryExcel(FinanceProvider finance) async {
+    final bytes = buildHistoryWorkbook(finance);
     final directory = await getTemporaryDirectory();
     final file = File(
       path.join(
         directory.path,
-        'flowly-${DateTime.now().microsecondsSinceEpoch}.csv',
+        'flowly-riwayat-${DateTime.now().microsecondsSinceEpoch}.xlsx',
       ),
     );
-    await file.writeAsString(csv, flush: true);
+    await file.writeAsBytes(bytes, flush: true);
     await SharePlus.instance.share(
       ShareParams(
-        files: [XFile(file.path, mimeType: 'text/csv')],
-        subject: 'Ekspor data Flowly',
+        files: [
+          XFile(
+            file.path,
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          ),
+        ],
+        subject: 'Riwayat Flowly',
       ),
     );
   }
 
-  static Future<void> shareBackupCsv(FinanceProvider f) async {
-    final csv = BackupService.buildCsv(f);
+  static Future<bool> shareBackupCsv(
+    FinanceProvider finance,
+    AppSettings settings,
+  ) async {
+    final photoPath = settings.profilePhotoPath;
+    final photoBytes = photoPath == null
+        ? null
+        : await File(photoPath).readAsBytes();
+    final csv = BackupService.buildCsv(
+      finance,
+      settings: settings,
+      profilePhotoBytes: photoBytes,
+    );
     final directory = await getTemporaryDirectory();
     final file = File(
       path.join(
@@ -113,18 +193,31 @@ class ExportService {
       ),
     );
     await file.writeAsString(csv, flush: true);
-    await SharePlus.instance.share(
+    final result = await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: 'text/csv')],
         subject: 'Backup data Flowly',
       ),
     );
+    return result.status == ShareResultStatus.success;
   }
 }
 
-class _CsvRow {
-  const _CsvRow(this.cells, this.order);
-
-  final List<String> cells;
-  final int order;
+class _TargetMovement {
+  const _TargetMovement(
+    this.date,
+    this.id,
+    this.type,
+    this.goal,
+    this.account,
+    this.amount,
+    this.note,
+  );
+  final DateTime date;
+  final int id;
+  final String type;
+  final String goal;
+  final String account;
+  final int amount;
+  final String note;
 }

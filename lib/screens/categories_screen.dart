@@ -51,18 +51,17 @@ class CategoriesScreen extends StatelessWidget {
     String title,
     TxType type,
   ) {
-    final scheme = Theme.of(context).colorScheme;
     final items = f.categories.where((c) => c.type == type).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 8),
+          padding: const EdgeInsets.only(top: 16, bottom: 12),
           child: Text(
             title,
             style: TextStyle(
-              color: scheme.onSurfaceVariant,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
@@ -189,12 +188,15 @@ class _CategoryDialogState extends State<_CategoryDialog> {
     final isEdit = widget.existing != null;
 
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      constraints: const BoxConstraints(maxWidth: 420),
       title: Text(isEdit ? 'Ubah kategori' : 'Tambah kategori'),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Jenis kategori tidak bisa diubah setelah dibuat.
               if (!isEdit) ...[
@@ -219,7 +221,12 @@ class _CategoryDialogState extends State<_CategoryDialog> {
                     ? 'Nama kategori wajib diisi'
                     : null,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
+              Text(
+                'Ikon dan warna',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
               VisualPicker(
                 icons: categoryIconOptions,
                 selectedIcon: _iconKey,

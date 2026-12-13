@@ -34,7 +34,10 @@ class ProfileScreen extends StatelessWidget {
     final f = context.read<FinanceProvider>();
     final messenger = ScaffoldMessenger.of(context);
 
-    if (f.transactions.isEmpty && f.deposits.isEmpty) {
+    if (f.transactions.isEmpty &&
+        f.deposits.isEmpty &&
+        f.withdrawals.isEmpty &&
+        f.goals.isEmpty) {
       messenger.showSnackBar(
         const SnackBar(content: Text('Belum ada data untuk diekspor.')),
       );
@@ -42,7 +45,7 @@ class ProfileScreen extends StatelessWidget {
     }
 
     try {
-      await ExportService.shareCsv(f);
+      await ExportService.shareHistoryExcel(f);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Gagal mengekspor: $e')));
     }
@@ -53,8 +56,9 @@ class ProfileScreen extends StatelessWidget {
     final settings = context.read<AppSettings>();
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ExportService.shareBackupCsv(finance);
-      await settings.markBackupNow();
+      if (await ExportService.shareBackupCsv(finance, settings)) {
+        await settings.markBackupNow();
+      }
     } catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text('Gagal membuat backup: $error')),
@@ -79,12 +83,15 @@ class ProfileScreen extends StatelessWidget {
 
   Future<void> _restoreBackup(BuildContext context) async {
     final finance = context.read<FinanceProvider>();
+    final settings = context.read<AppSettings>();
     final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Impor backup?'),
-        content: const Text('Data akan digabung. Entri duplikat dilewati.'),
+        content: const Text(
+          'Data keuangan digabung. Profil dipulihkan jika masih kosong.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -105,7 +112,11 @@ class ProfileScreen extends StatelessWidget {
       );
       if (!context.mounted || picked == null) return;
       final bytes = await picked.readAsBytes();
-      final result = await BackupService.importCsv(finance, utf8.decode(bytes));
+      final result = await BackupService.importCsv(
+        finance,
+        utf8.decode(bytes),
+        settings: settings,
+      );
       if (!context.mounted) return;
       final warning = result.unresolvedGoalHistory == 0
           ? ''
@@ -259,8 +270,8 @@ class ProfileScreen extends StatelessWidget {
               ),
               GroupedTile(
                 icon: Icons.ios_share_rounded,
-                title: 'Ekspor riwayat CSV',
-                subtitle: 'Bagikan transaksi dan riwayat target',
+                title: 'Ekspor riwayat Excel',
+                subtitle: 'Transaksi dan target dalam Excel',
                 onTap: () => _export(context),
               ),
             ],

@@ -665,14 +665,7 @@ class DatabaseHelper {
             (SELECT COUNT(*) FROM recurring_rules
               WHERE account_id = ? OR to_account_id = ?) AS count
           ''',
-          [
-            accountId,
-            accountId,
-            accountId,
-            accountId,
-            accountId,
-            accountId,
-          ],
+          [accountId, accountId, accountId, accountId, accountId, accountId],
         );
         if (references.single['count'] == 0) {
           await txn.delete('accounts', where: 'id = ?', whereArgs: [accountId]);

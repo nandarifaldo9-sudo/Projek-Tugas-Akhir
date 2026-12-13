@@ -25,6 +25,8 @@ void main() {
       await tester.pumpWidget(_app(provider, const AddTransactionScreen()));
       await _openForm(tester);
       await tester.enterText(find.byType(TextFormField).first, '100');
+      await tester.ensureVisible(find.text('Makanan').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Makanan').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Simpan'));

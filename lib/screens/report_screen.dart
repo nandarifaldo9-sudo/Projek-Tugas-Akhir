@@ -92,30 +92,33 @@ class _ReportScreenState extends State<ReportScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
-          Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.chevron_left_rounded),
-                tooltip: tr('Bulan sebelumnya'),
-                onPressed: () => _shift(-1),
-              ),
-              Expanded(
-                child: Center(
-                  child: Text(
-                    bulanTahun(month),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.chevron_left_rounded),
+                  tooltip: tr('Bulan sebelumnya'),
+                  onPressed: () => _shift(-1),
+                ),
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      bulanTahun(month),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.chevron_right_rounded),
-                tooltip: tr('Bulan berikutnya'),
-                onPressed: _isCurrentMonth ? null : () => _shift(1),
-              ),
-            ],
+                IconButton(
+                  icon: const Icon(Icons.chevron_right_rounded),
+                  tooltip: tr('Bulan berikutnya'),
+                  onPressed: _isCurrentMonth ? null : () => _shift(1),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           Row(
@@ -143,58 +146,44 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
           const SizedBox(height: 12),
           AppCard(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Arus kas bersih',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        rupiah(netCashFlow),
-                        style: TextStyle(
-                          color: netCashFlow >= 0
-                              ? context.incomeText
-                              : context.expenseText,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
+                Text(
+                  'Arus kas bersih',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  rupiah(netCashFlow),
+                  style: TextStyle(
+                    color: netCashFlow >= 0
+                        ? context.incomeText
+                        : context.expenseText,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                Container(width: 1, height: 40, color: scheme.outlineVariant),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Saving rate',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
+                const SizedBox(height: 12),
+                Divider(color: scheme.outlineVariant),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(
+                      'Saving rate',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const Spacer(),
+                    Text(
+                      savingRate == null
+                          ? '\u2014'
+                          : '${savingRate.toStringAsFixed(1)}%',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        savingRate == null
-                            ? '—'
-                            : '${savingRate.toStringAsFixed(1)}%',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -208,7 +197,10 @@ class _ReportScreenState extends State<ReportScreen> {
                   _showIncome
                       ? 'Pemasukan per kategori'
                       : 'Pengeluaran per kategori',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 SegmentedButton<bool>(
@@ -318,9 +310,12 @@ class _ReportScreenState extends State<ReportScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Tren 6 bulan',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Semantics(

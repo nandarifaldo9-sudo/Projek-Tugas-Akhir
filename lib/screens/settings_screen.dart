@@ -84,8 +84,9 @@ class SettingsScreen extends StatelessWidget {
     if (!context.mounted) return;
     if (choice == _ResetChoice.backup) {
       try {
-        await ExportService.shareBackupCsv(finance);
-        await settings.markBackupNow();
+        if (await ExportService.shareBackupCsv(finance, settings)) {
+          await settings.markBackupNow();
+        }
       } catch (error) {
         messenger.showSnackBar(
           SnackBar(content: Text('Gagal membuat backup: $error')),
@@ -153,8 +154,9 @@ class SettingsScreen extends StatelessWidget {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ExportService.shareBackupCsv(finance);
-      await settings.markBackupNow();
+      if (await ExportService.shareBackupCsv(finance, settings)) {
+        await settings.markBackupNow();
+      }
     } catch (error) {
       if (!context.mounted) return;
       messenger.showSnackBar(
