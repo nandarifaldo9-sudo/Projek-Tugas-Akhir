@@ -11,7 +11,6 @@ import 'package:path_provider/path_provider.dart';
 
 import '../l10n/translated_text.dart';
 import '../l10n/app_strings.dart';
-import 'profile_photo_review_screen.dart';
 import '../providers/finance_provider.dart';
 import '../providers/app_settings.dart';
 import '../services/export_service.dart';
@@ -307,12 +306,17 @@ class ProfileScreen extends StatelessWidget {
     final settings = context.read<AppSettings>();
     final picker = ImagePicker();
     Future<void> choose(ImageSource source) async {
+      String? temporaryCameraPath;
+      String? temporaryCroppedPath;
+      String? copiedPath;
+      var photoSaved = false;
       try {
         final XFile? image;
         if (source == ImageSource.camera) {
           image = await Navigator.of(context).push<XFile>(
             MaterialPageRoute(builder: (_) => const ProfileCameraScreen()),
           );
+          temporaryCameraPath = image?.path;
         } else {
           image = await picker.pickImage(source: ImageSource.gallery);
         }
@@ -345,32 +349,19 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ],
               );
+        temporaryCroppedPath = cropped?.path;
         if (!context.mounted) return;
-        if (source == ImageSource.gallery) {
-          if (cropped == null) return;
-          final accepted = await Navigator.of(context).push<bool>(
-            MaterialPageRoute(
-              builder: (_) => ProfilePhotoReviewScreen(path: cropped.path),
-            ),
-          );
-          if (accepted != true || !context.mounted) return;
-        }
+        if (source == ImageSource.gallery && cropped == null) return;
 
         final dir = await getApplicationSupportDirectory();
         final path =
-            '${dir.path}/profile_${DateTime.now().millisecondsSinceEpoch}.${source == ImageSource.camera ? 'png' : 'jpg'}';
+            '${dir.path}/profile_${DateTime.now().microsecondsSinceEpoch}.${source == ImageSource.camera ? 'png' : 'jpg'}';
+        copiedPath = path;
         await File(cropped?.path ?? image.path).copy(path);
         if (!await settings.setProfilePhotoPath(path)) {
-          await File(path).delete();
           throw const FileSystemException('Failed to save profile photo');
         }
-        if (source == ImageSource.camera) {
-          try {
-            await File(image.path).delete();
-          } on FileSystemException {
-            /* Already removed. */
-          }
-        }
+        photoSaved = true;
       } on PlatformException catch (error) {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -385,6 +376,19 @@ class ProfileScreen extends StatelessWidget {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Gagal memproses foto: $error')));
+      } finally {
+        for (final path in [
+          temporaryCameraPath,
+          temporaryCroppedPath,
+          if (!photoSaved) copiedPath,
+        ]) {
+          if (path == null) continue;
+          try {
+            await File(path).delete();
+          } on FileSystemException {
+            // The temporary file may already have been removed.
+          }
+        }
       }
     }
 

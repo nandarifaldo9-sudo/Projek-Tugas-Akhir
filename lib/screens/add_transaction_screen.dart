@@ -82,10 +82,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     if (picked != null && mounted) setState(() => _date = picked);
   }
 
-  void _setDate(DateTime date) {
-    setState(() => _date = DateTime(date.year, date.month, date.day));
-  }
-
   void _addQuickAmount(int amount) {
     final current = tryParseNominal(_amountCtrl.text) ?? 0;
     final total = current + amount;
@@ -417,28 +413,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       ),
                       child: Text(tanggal(_date)),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      ActionChip(
-                        label: const Text('Hari ini'),
-                        onPressed: _saving
-                            ? null
-                            : () => _setDate(DateTime.now()),
-                      ),
-                      ActionChip(
-                        label: const Text('Kemarin'),
-                        onPressed: _saving
-                            ? null
-                            : () => _setDate(
-                                DateTime.now().subtract(
-                                  const Duration(days: 1),
-                                ),
-                              ),
-                      ),
-                    ],
                   ),
                   const SizedBox(height: 16),
                   TextFormField(

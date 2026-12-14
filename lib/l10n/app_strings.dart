@@ -299,6 +299,12 @@ const Map<String, String> _en = {
   'Pilih dari galeri': 'Choose from gallery',
   'Ketuk untuk mengubah profil': 'Tap to edit your profile',
   'Ambil foto': 'Take a photo',
+  'Nyalakan senter': 'Turn on flashlight',
+  'Matikan senter': 'Turn off flashlight',
+  'Senter hanya tersedia di kamera belakang':
+      'Flashlight is only available on the rear camera',
+  'Senter tidak tersedia di perangkat ini.':
+      'Flashlight is unavailable on this device.',
   'Hapus foto': 'Remove photo',
   'Ubah nama': 'Edit name',
   'Nama': 'Name',

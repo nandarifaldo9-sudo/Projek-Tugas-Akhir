@@ -25,6 +25,7 @@ class _ProfileCameraScreenState extends State<ProfileCameraScreen>
   Future<void>? _cameraRelease;
   bool _initializing = false;
   bool _takingPicture = false;
+  bool _changingFlash = false;
   bool _reviewing = false;
   String? _error;
   int _generation = 0;
@@ -100,7 +101,7 @@ class _ProfileCameraScreenState extends State<ProfileCameraScreen>
             _ => 'Kamera gagal dibuka: ${error.description ?? error.code}',
           };
         });
-        await controller?.dispose();
+        if (controller != null) await _disposeCameraController(controller);
       }
     } on PlatformException catch (error) {
       if (mounted && generation == _generation) {
@@ -108,7 +109,13 @@ class _ProfileCameraScreenState extends State<ProfileCameraScreen>
         setState(() {
           _error = 'Kamera gagal dibuka: ${error.message ?? error.code}';
         });
-        await controller?.dispose();
+        if (controller != null) await _disposeCameraController(controller);
+      }
+    } on Exception catch (error) {
+      if (mounted && generation == _generation) {
+        _controller = null;
+        setState(() => _error = 'Kamera gagal dibuka: $error');
+        if (controller != null) await _disposeCameraController(controller);
       }
     } finally {
       if (generation == _generation) _initializing = false;
@@ -116,10 +123,57 @@ class _ProfileCameraScreenState extends State<ProfileCameraScreen>
   }
 
   Future<void> _switchCamera() async {
-    if (_cameras.length < 2 || _initializing || _takingPicture) return;
+    if (_cameras.length < 2 ||
+        _initializing ||
+        _takingPicture ||
+        _changingFlash) {
+      return;
+    }
     _cameraIndex = (_cameraIndex + 1) % _cameras.length;
     _releaseCamera();
     await _initializeCamera();
+  }
+
+  Future<void> _toggleTorch() async {
+    final controller = _controller;
+    if (controller == null ||
+        !controller.value.isInitialized ||
+        controller.description.lensDirection != CameraLensDirection.back ||
+        _changingFlash ||
+        _takingPicture ||
+        _reviewing) {
+      return;
+    }
+    setState(() => _changingFlash = true);
+    try {
+      final nextMode = controller.value.flashMode == FlashMode.torch
+          ? FlashMode.off
+          : FlashMode.torch;
+      await controller.setFlashMode(nextMode);
+      if (mounted && identical(_controller, controller)) setState(() {});
+    } on Exception {
+      if (mounted && identical(_controller, controller)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Senter tidak tersedia di perangkat ini.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _changingFlash = false);
+      } else {
+        _changingFlash = false;
+      }
+    }
+  }
+
+  Future<void> _disposeCameraController(CameraController controller) async {
+    try {
+      await controller.dispose();
+    } on Exception {
+      // The camera may already have been released by the platform.
+    }
   }
 
   void _releaseCamera() {
@@ -128,12 +182,14 @@ class _ProfileCameraScreenState extends State<ProfileCameraScreen>
     final controller = _controller;
     _controller = null;
     if (mounted) setState(() {});
-    if (controller != null) _cameraRelease = controller.dispose();
+    if (controller != null) {
+      _cameraRelease = _disposeCameraController(controller);
+    }
   }
 
   Future<void> _takePicture() async {
     final controller = _controller;
-    if (controller == null || _takingPicture) return;
+    if (controller == null || _takingPicture || _changingFlash) return;
     setState(() => _takingPicture = true);
     XFile? original;
     File? square;
@@ -187,7 +243,9 @@ class _ProfileCameraScreenState extends State<ProfileCameraScreen>
     _generation++;
     final controller = _controller;
     _controller = null;
-    if (controller != null) unawaited(controller.dispose());
+    if (controller != null) {
+      unawaited(_disposeCameraController(controller));
+    }
     super.dispose();
   }
 
@@ -236,7 +294,9 @@ class _ProfileCameraScreenState extends State<ProfileCameraScreen>
                     child: AspectRatio(
                       aspectRatio: 1,
                       child:
-                          controller != null && controller.value.isInitialized
+                          controller != null &&
+                              controller.value.isInitialized &&
+                              controller.value.previewSize != null
                           ? _squarePreview(controller)
                           : Center(
                               child: _error == null
@@ -263,46 +323,96 @@ class _ProfileCameraScreenState extends State<ProfileCameraScreen>
                             ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 40),
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 24),
-                    child: IconButton(
-                      onPressed:
-                          controller == null ||
-                              !controller.value.isInitialized ||
-                              _takingPicture
-                          ? null
-                          : _takePicture,
-                      iconSize: 64,
-                      color: Colors.white,
-                      disabledColor: Colors.white54,
-                      icon: _takingPicture
-                          ? const SizedBox(
-                              width: 40,
-                              height: 40,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.camera_alt_rounded),
-                      tooltip: tr('Ambil foto'),
+                    padding: const EdgeInsets.only(bottom: 28),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        SizedBox(
+                          width: 72,
+                          child: IconButton(
+                            onPressed:
+                                controller == null ||
+                                    !controller.value.isInitialized ||
+                                    controller.description.lensDirection !=
+                                        CameraLensDirection.back ||
+                                    _takingPicture ||
+                                    _changingFlash
+                                ? null
+                                : _toggleTorch,
+                            iconSize: 28,
+                            color:
+                                controller?.value.flashMode == FlashMode.torch
+                                ? Theme.of(context).colorScheme.secondary
+                                : Colors.white,
+                            disabledColor: Colors.white54,
+                            icon: Icon(
+                              controller?.value.flashMode == FlashMode.torch
+                                  ? Icons.flashlight_on_rounded
+                                  : Icons.flashlight_off_rounded,
+                            ),
+                            tooltip: tr(
+                              controller != null &&
+                                      controller.description.lensDirection !=
+                                          CameraLensDirection.back
+                                  ? 'Senter hanya tersedia di kamera belakang'
+                                  : controller?.value.flashMode ==
+                                        FlashMode.torch
+                                  ? 'Matikan senter'
+                                  : 'Nyalakan senter',
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 80,
+                          height: 80,
+                          child: IconButton(
+                            onPressed:
+                                controller == null ||
+                                    !controller.value.isInitialized ||
+                                    _takingPicture ||
+                                    _changingFlash
+                                ? null
+                                : _takePicture,
+                            iconSize: 64,
+                            color: Colors.white,
+                            disabledColor: Colors.white54,
+                            icon: _takingPicture
+                                ? const SizedBox(
+                                    width: 40,
+                                    height: 40,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(Icons.camera_alt_rounded),
+                            tooltip: tr('Ambil foto'),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 72,
+                          child: _cameras.length > 1
+                              ? IconButton(
+                                  onPressed:
+                                      _initializing ||
+                                          _takingPicture ||
+                                          _changingFlash
+                                      ? null
+                                      : _switchCamera,
+                                  iconSize: 28,
+                                  color: Colors.white,
+                                  disabledColor: Colors.white54,
+                                  icon: const Icon(
+                                    Icons.flip_camera_android_rounded,
+                                  ),
+                                  tooltip: tr('Ganti kamera'),
+                                )
+                              : null,
+                        ),
+                      ],
                     ),
                   ),
-                  if (_cameras.length > 1)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 24, bottom: 20),
-                        child: IconButton(
-                          onPressed: _initializing || _takingPicture
-                              ? null
-                              : _switchCamera,
-                          color: Colors.white,
-                          icon: const Icon(Icons.flip_camera_android_rounded),
-                          tooltip: tr('Ganti kamera'),
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
