@@ -243,6 +243,15 @@ final List<_Rule> _rules = [
 
 const Map<String, String> _en = {
   'Scan struk': 'Scan receipt',
+  'Pindai struk': 'Scan a receipt',
+  'Foto atau pilih gambar untuk mengisi transaksi.':
+      'Take or choose a photo to fill in a transaction.',
+  'Pilih sumber gambar': 'Choose image source',
+  'Pindai ulang': 'Scan again',
+  'Foto struk baru': 'Take a new receipt photo',
+  'Foto tersimpan': 'Saved photo',
+  'Beberapa data tidak terbaca. Lengkapi di formulir.':
+      'Some details could not be read. Complete them in the form.',
   'Pindai struk dengan kamera atau pilih gambar dari galeri.':
       'Scan a receipt with the camera or choose an image from the gallery.',
   'Ambil foto struk': 'Take receipt photo',

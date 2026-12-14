@@ -13,6 +13,7 @@ import '../services/receipt_parser_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/app_card.dart';
+import '../widgets/primary_button.dart';
 
 class ReceiptScannerScreen extends StatefulWidget {
   const ReceiptScannerScreen({super.key});
@@ -112,114 +113,45 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Icon(
-                  Icons.document_scanner_outlined,
-                  size: 42,
-                  color: AppColors.teal,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  tr(
-                    'Pindai struk dengan kamera atau pilih gambar dari galeri.',
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: _scanning ? null : () => _scan(ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  label: Text(tr('Ambil foto struk')),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: _scanning
-                      ? null
-                      : () => _scan(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: Text(tr('Pilih dari galeri')),
-                ),
-                if (_scanning) ...[
-                  const SizedBox(height: 16),
-                  const Center(child: CircularProgressIndicator()),
-                  const SizedBox(height: 8),
-                  Center(child: Text(tr('Membaca struk...'))),
-                ],
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ],
-              ],
+          if (result == null) ...[
+            _introCard(context),
+            const SizedBox(height: 24),
+          ] else ...[
+            _resultCard(context, result),
+            const SizedBox(height: 20),
+          ],
+          if (result == null) ...[
+            Text(
+              tr('Pilih sumber gambar'),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-          ),
-          if (result != null) ...[
-            const SizedBox(height: 16),
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 12),
+          ],
+          _sourceCard(context, collapsible: result != null),
+          if (_scanning) ...[
+            const SizedBox(height: 18),
+            Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    tr('Hasil pemindaian'),
-                    style: Theme.of(context).textTheme.titleMedium,
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                  const SizedBox(height: 12),
-                  if (_imagePath != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.file(
-                        File(_imagePath!),
-                        height: 180,
-                        width: double.infinity,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  _detail('Toko', result.merchant ?? '-'),
-                  _detail(
-                    'Tanggal',
-                    result.date == null ? '-' : tanggal(result.date!),
-                  ),
-                  _detail(
-                    'Total',
-                    result.total == null ? '-' : rupiah(result.total!),
-                  ),
-                  if (result.paymentMethod == 'cash')
-                    _detail('Pembayaran', tr('Tunai')),
-                  const SizedBox(height: 8),
-                  Text(
-                    tr('Periksa hasil scan sebelum menyimpan transaksi.'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  if (result.needsTypeConfirmation) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      tr(
-                        'Dokumen ini mungkin bukan struk pengeluaran. Pastikan status pembayarannya.',
-                      ),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ],
-                  ExpansionTile(
-                    tilePadding: EdgeInsets.zero,
-                    title: Text(tr('Teks terbaca')),
-                    children: [SelectableText(_recognizedText ?? '')],
-                  ),
+                  const SizedBox(width: 10),
+                  Text(tr('Membaca struk...')),
                 ],
               ),
             ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 16),
+            _notice(context, _error!, isWarning: true),
+          ],
+          if (result != null) ...[
+            const SizedBox(height: 16),
+            _recognizedTextCard(context),
           ],
         ],
       ),
@@ -228,28 +160,20 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _scanning
-                            ? null
-                            : () => Navigator.of(context).pop(),
-                        child: Text(tr('Input manual')),
-                      ),
+                    PrimaryButton(
+                      label: result.needsTypeConfirmation
+                          ? 'Gunakan sebagai pengeluaran'
+                          : 'Gunakan hasil',
+                      onPressed: _scanning ? null : _useResult,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: _scanning ? null : _useResult,
-                        child: Text(
-                          tr(
-                            result.needsTypeConfirmation
-                                ? 'Gunakan sebagai pengeluaran'
-                                : 'Gunakan hasil',
-                          ),
-                        ),
-                      ),
+                    TextButton(
+                      onPressed: _scanning
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      child: Text(tr('Input manual')),
                     ),
                   ],
                 ),
@@ -258,16 +182,236 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     );
   }
 
-  Widget _detail(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      children: [
-        SizedBox(width: 100, child: Text(tr(label))),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+  Widget _introCard(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: AppColors.tealTint,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(
+              Icons.document_scanner_outlined,
+              color: theme.colorScheme.primary,
+              size: 28,
+            ),
           ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr('Pindai struk'), style: theme.textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text(
+                  tr('Foto atau pilih gambar untuk mengisi transaksi.'),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sourceCard(BuildContext context, {bool collapsible = false}) {
+    final theme = Theme.of(context);
+    Widget sourceTile({
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required ImageSource source,
+    }) {
+      return ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppColors.tealTint,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(icon, color: theme.colorScheme.primary, size: 22),
+        ),
+        title: Text(tr(title), style: theme.textTheme.titleSmall),
+        subtitle: Text(tr(subtitle)),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: _scanning ? null : () => _scan(source),
+      );
+    }
+
+    final tiles = Column(
+      children: [
+        sourceTile(
+          icon: Icons.camera_alt_outlined,
+          title: 'Ambil foto struk',
+          subtitle: 'Foto struk baru',
+          source: ImageSource.camera,
+        ),
+        const Divider(height: 1, indent: 72),
+        sourceTile(
+          icon: Icons.photo_library_outlined,
+          title: 'Pilih dari galeri',
+          subtitle: 'Foto tersimpan',
+          source: ImageSource.gallery,
+        ),
+      ],
+    );
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: collapsible
+          ? ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+              leading: const Icon(Icons.refresh_rounded),
+              title: Text(tr('Pindai ulang')),
+              children: [tiles],
+            )
+          : tiles,
+    );
+  }
+
+  Widget _resultCard(BuildContext context, ReceiptScanResult result) {
+    final theme = Theme.of(context);
+    final needsReview =
+        result.total == null ||
+        result.date == null ||
+        result.needsTypeConfirmation;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.fact_check_outlined, color: theme.colorScheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  tr('Hasil pemindaian'),
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          if (_imagePath != null) ...[
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: ColoredBox(
+                color: theme.colorScheme.surfaceContainerLow,
+                child: Image.file(
+                  File(_imagePath!),
+                  height: 140,
+                  width: double.infinity,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const SizedBox(
+                    height: 140,
+                    child: Center(child: Icon(Icons.broken_image_outlined)),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Divider(color: theme.colorScheme.outlineVariant),
+          _detail(context, 'Toko', result.merchant ?? '-'),
+          _detail(
+            context,
+            'Tanggal',
+            result.date == null ? '-' : tanggal(result.date!),
+          ),
+          _detail(
+            context,
+            'Total',
+            result.total == null ? '-' : rupiah(result.total!),
+          ),
+          if (result.paymentMethod == 'cash')
+            _detail(context, 'Pembayaran', tr('Tunai')),
+          const SizedBox(height: 12),
+          _notice(
+            context,
+            result.needsTypeConfirmation
+                ? tr(
+                    'Dokumen ini mungkin bukan struk pengeluaran. Pastikan status pembayarannya.',
+                  )
+                : needsReview
+                ? tr('Beberapa data tidak terbaca. Lengkapi di formulir.')
+                : tr('Periksa hasil scan sebelum menyimpan transaksi.'),
+            isWarning: needsReview,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detail(BuildContext context, String label, String value) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(tr(label), style: theme.textTheme.bodyMedium),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _notice(
+    BuildContext context,
+    String message, {
+    bool isWarning = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = isWarning ? scheme.error : scheme.primary;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            isWarning ? Icons.info_outline_rounded : Icons.check_circle_outline,
+            color: color,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(message)),
+        ],
+      ),
+    );
+  }
+
+  Widget _recognizedTextCard(BuildContext context) => AppCard(
+    padding: EdgeInsets.zero,
+    child: ExpansionTile(
+      tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+      title: Text(tr('Teks terbaca')),
+      leading: const Icon(Icons.text_snippet_outlined),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: SelectableText(_recognizedText ?? ''),
         ),
       ],
     ),
