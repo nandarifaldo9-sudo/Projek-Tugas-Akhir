@@ -69,7 +69,7 @@ class ProfileScreen extends StatelessWidget {
     showAboutDialog(
       context: context,
       applicationName: 'Flowly',
-      applicationVersion: 'v.1.0.0',
+      applicationVersion: 'v1.1.0',
       children: const [
         SizedBox(height: 8),
         Text(

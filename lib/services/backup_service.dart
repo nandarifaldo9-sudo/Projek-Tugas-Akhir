@@ -215,6 +215,82 @@ class BackupService {
       throw const FormatException('Versi metadata CSV Flowly tidak dikenali.');
     }
 
+    // Check the complete file before the first database write. A damaged
+    // trailing row must not leave earlier rows imported.
+    for (var index = 1; index < rows.length; index++) {
+      final row = rows[index].map((cell) => cell.toString()).toList();
+      if (row.length != header.length) {
+        throw FormatException('Baris backup ${index + 1} tidak lengkap.');
+      }
+      final type = row[1];
+      if (!const {
+        '_akun',
+        '_kategori_masuk',
+        '_kategori_keluar',
+        '_target',
+        '_anggaran',
+        '_berulang',
+        '_profil',
+        'Masuk',
+        'Keluar',
+        'Transfer',
+        'Setoran target',
+        'Penarikan target',
+      }.contains(type)) {
+        throw FormatException(
+          'Jenis data backup tidak dikenal pada baris ${index + 1}.',
+        );
+      }
+      if (isVersion2 && row[6].isNotEmpty && _decodeMetadata(row) == null) {
+        throw FormatException('Metadata backup rusak pada baris ${index + 1}.');
+      }
+      if (const {'_berulang', '_profil'}.contains(type)) {
+        try {
+          if (jsonDecode(row[5]) is! Map<String, dynamic>) {
+            throw const FormatException('Data JSON bukan objek.');
+          }
+        } on FormatException {
+          throw FormatException('Data backup rusak pada baris ${index + 1}.');
+        }
+      }
+      if (const {
+        '_akun',
+        '_target',
+        '_anggaran',
+        'Masuk',
+        'Keluar',
+        'Transfer',
+        'Setoran target',
+        'Penarikan target',
+      }.contains(type)) {
+        final amount = int.tryParse(row[4]);
+        if (amount == null || (type != '_akun' && amount <= 0)) {
+          throw FormatException(
+            'Nominal backup tidak valid pada baris ${index + 1}.',
+          );
+        }
+      }
+      if (const {
+            'Masuk',
+            'Keluar',
+            'Transfer',
+            'Setoran target',
+            'Penarikan target',
+          }.contains(type) &&
+          DateTime.tryParse(row[0]) == null) {
+        throw FormatException(
+          'Tanggal backup tidak valid pada baris ${index + 1}.',
+        );
+      }
+      if (type == '_target' &&
+          row[0].isNotEmpty &&
+          DateTime.tryParse(row[0]) == null) {
+        throw FormatException(
+          'Tanggal target tidak valid pada baris ${index + 1}.',
+        );
+      }
+    }
+
     var imported = 0;
     var skipped = 0;
     var unresolvedGoalHistory = 0;

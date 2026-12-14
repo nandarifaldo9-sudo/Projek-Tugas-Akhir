@@ -242,6 +242,27 @@ final List<_Rule> _rules = [
 ];
 
 const Map<String, String> _en = {
+  'Scan struk': 'Scan receipt',
+  'Pindai struk dengan kamera atau pilih gambar dari galeri.':
+      'Scan a receipt with the camera or choose an image from the gallery.',
+  'Ambil foto struk': 'Take receipt photo',
+  'Membaca struk...': 'Reading receipt...',
+  'Gagal membaca struk. Coba gambar yang lebih jelas.':
+      'Could not read the receipt. Try a clearer image.',
+  'Hasil pemindaian': 'Scan result',
+  'Toko': 'Merchant',
+  'Pembayaran': 'Payment',
+  'Periksa hasil scan sebelum menyimpan transaksi.':
+      'Check the scan result before saving the transaction.',
+  'Dokumen ini mungkin bukan struk pengeluaran. Pastikan status pembayarannya.':
+      'This may not be an expense receipt. Check the payment status.',
+  'Teks terbaca': 'Recognized text',
+  'Input manual': 'Enter manually',
+  'Gunakan hasil': 'Use result',
+  'Gunakan sebagai pengeluaran': 'Use as expense',
+  'Tanggal struk tidak terbaca. Periksa tanggal, nominal, kategori, dan akun.': 'Receipt date was not recognized. Check the date, amount, category, and account.',
+  'Periksa nominal, tanggal, kategori, dan akun sebelum menyimpan.':
+      'Check the amount, date, category, and account before saving.',
   'Pratinjau foto': 'Photo preview',
   'Gunakan sebagai foto profil?': 'Use as your profile photo?',
   'Foto hanya disimpan di perangkat ini.': 'Your photo stays on this device.',

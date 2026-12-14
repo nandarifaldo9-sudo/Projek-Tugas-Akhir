@@ -66,6 +66,17 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
       _error = null;
     });
     try {
+      final settings = context.read<AppSettings>();
+      if (!settings.appLockEnabled) {
+        final saved = await settings.unlockSession();
+        if (!mounted) return;
+        if (!saved) {
+          setState(() => _error = 'Gagal membuka sesi. Coba lagi.');
+          return;
+        }
+        setState(() => _locked = false);
+        return;
+      }
       final authenticated = await _auth.authenticate(
         localizedReason: tr('Verifikasi untuk membuka Flowly'),
         biometricOnly: false,

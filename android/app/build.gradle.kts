@@ -51,6 +51,10 @@ android {
 
     buildTypes {
         release {
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             if (releaseKeyPropertiesFile.exists()) {
                 signingConfig = signingConfigs.create("release") {
                     keyAlias = releaseKeyProperties.getProperty("keyAlias")

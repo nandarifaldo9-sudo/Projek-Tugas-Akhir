@@ -204,16 +204,76 @@ class FinanceProvider extends ChangeNotifier {
     return null;
   }
 
-  int balanceBeforeTransaction(Account account, int? transactionId) {
+  int balanceBeforeTransaction(
+    Account account,
+    int? transactionId, [
+    DateTime? transactionDate,
+  ]) {
     final transactions = _transactions
         .where((transaction) => transaction.id != transactionId)
         .toList();
-    return FinanceService.accountBalance(
+    final selectedDay = DateTime(
+      (transactionDate ?? DateTime.now()).year,
+      (transactionDate ?? DateTime.now()).month,
+      (transactionDate ?? DateTime.now()).day,
+    );
+    final today = DateTime.now();
+    final todayOnly = DateTime(today.year, today.month, today.day);
+    var balance = FinanceService.accountBalance(
       account,
       transactions,
       _deposits,
       withdrawals: _withdrawals,
+      asOf: selectedDay,
     );
+    var lowest = balance;
+    if (!selectedDay.isBefore(todayOnly)) return lowest;
+
+    final events = <(DateTime, int)>[];
+    void addEvent(DateTime date, int change) {
+      final day = DateTime(date.year, date.month, date.day);
+      if (day.isAfter(selectedDay) && !day.isAfter(todayOnly)) {
+        events.add((day, change));
+      }
+    }
+
+    for (final transaction in transactions) {
+      if (transaction.type == TxType.transfer) {
+        if (transaction.accountId == account.id) {
+          addEvent(transaction.date, -transaction.amount);
+        }
+        if (transaction.toAccountId == account.id) {
+          addEvent(transaction.date, transaction.amount);
+        }
+      } else if (transaction.accountId == account.id) {
+        addEvent(
+          transaction.date,
+          transaction.type == TxType.income
+              ? transaction.amount
+              : -transaction.amount,
+        );
+      }
+    }
+    for (final deposit in _deposits) {
+      if (deposit.accountId == account.id) {
+        addEvent(deposit.date, -deposit.amount);
+      }
+    }
+    for (final withdrawal in _withdrawals) {
+      if (withdrawal.accountId == account.id) {
+        addEvent(withdrawal.date, withdrawal.amount);
+      }
+    }
+    events.sort((a, b) => a.$1.compareTo(b.$1));
+    for (var index = 0; index < events.length;) {
+      final day = events[index].$1;
+      do {
+        balance += events[index].$2;
+        index++;
+      } while (index < events.length && events[index].$1 == day);
+      if (balance < lowest) lowest = balance;
+    }
+    return lowest;
   }
 
   // ---------- Akun (mengembalikan pesan error, atau null bila berhasil) ----------

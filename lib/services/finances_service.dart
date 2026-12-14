@@ -66,11 +66,40 @@ class FinanceService {
     List<GoalDeposit> deposits, {
     List<GoalWithdrawal> withdrawals = const [],
   }) {
-    return accounts.fold(
+    final accountIds = accounts.map((account) => account.id).toSet();
+    final today = _dateOnly(DateTime.now());
+    var total = accounts.fold<int>(
       0,
-      (sum, a) =>
-          sum + accountBalance(a, txs, deposits, withdrawals: withdrawals),
+      (sum, account) => sum + account.initialBalance,
     );
+    for (final transaction in txs) {
+      if (_isAfter(transaction.date, today)) continue;
+      if (transaction.type == TxType.transfer) {
+        if (accountIds.contains(transaction.accountId)) {
+          total -= transaction.amount;
+        }
+        if (accountIds.contains(transaction.toAccountId)) {
+          total += transaction.amount;
+        }
+      } else if (accountIds.contains(transaction.accountId)) {
+        total += transaction.type == TxType.income
+            ? transaction.amount
+            : -transaction.amount;
+      }
+    }
+    for (final deposit in deposits) {
+      if (accountIds.contains(deposit.accountId) &&
+          !_isAfter(deposit.date, today)) {
+        total -= deposit.amount;
+      }
+    }
+    for (final withdrawal in withdrawals) {
+      if (accountIds.contains(withdrawal.accountId) &&
+          !_isAfter(withdrawal.date, today)) {
+        total += withdrawal.amount;
+      }
+    }
+    return total;
   }
 
   static int incomeInMonth(
